@@ -4,7 +4,7 @@ export const TOKEN_STORAGE_KEY = 'event_platform_access_token'
 export const UNAUTHORIZED_EVENT = 'auth:unauthorized'
 
 const rawBaseUrl =
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api'
+  import.meta.env?.VITE_API_BASE_URL || 'http://localhost:8000/api'
 export const API_BASE_URL = rawBaseUrl.replace(/\/+$/, '')
 
 export function getStoredAccessToken() {
@@ -33,6 +33,13 @@ export function clearStoredAccessToken() {
   }
 }
 
+function cleanValidationMessage(message) {
+  if (typeof message !== 'string') {
+    return ''
+  }
+  return message.replace(/^Value error,\s*/i, '').trim()
+}
+
 export function extractApiErrorMessage(error) {
   if (!error) {
     return 'An unexpected error occurred.'
@@ -41,11 +48,11 @@ export function extractApiErrorMessage(error) {
   if (axios.isAxiosError(error)) {
     const detail = error.response?.data?.detail
     if (typeof detail === 'string' && detail.trim()) {
-      return detail
+      return detail.trim()
     }
     if (Array.isArray(detail) && detail.length > 0) {
-      const firstMessage = detail[0]?.msg
-      if (typeof firstMessage === 'string' && firstMessage.trim()) {
+      const firstMessage = cleanValidationMessage(detail[0]?.msg)
+      if (firstMessage) {
         return firstMessage
       }
     }
@@ -59,6 +66,31 @@ export function extractApiErrorMessage(error) {
   }
 
   return error.message || 'An unexpected error occurred.'
+}
+
+export function extractFieldErrors(error) {
+  const fieldErrors = {}
+  if (!axios.isAxiosError(error)) {
+    return fieldErrors
+  }
+
+  const detail = error.response?.data?.detail
+  if (!Array.isArray(detail)) {
+    return fieldErrors
+  }
+
+  for (const issue of detail) {
+    const loc = Array.isArray(issue?.loc) ? issue.loc : []
+    const fieldName = [...loc]
+      .reverse()
+      .find((segment) => typeof segment === 'string' && segment !== 'body')
+    const message = cleanValidationMessage(issue?.msg)
+    if (fieldName && message && !fieldErrors[fieldName]) {
+      fieldErrors[fieldName] = message
+    }
+  }
+
+  return fieldErrors
 }
 
 const api = axios.create({
@@ -85,9 +117,16 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const requestUrl = String(error.config?.url || '')
+    const isLoginAttempt = requestUrl.endsWith('/auth/login')
+
+    if (error.response?.status === 401 && !isLoginAttempt) {
       clearStoredAccessToken()
-      window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT))
+      window.dispatchEvent(
+        new CustomEvent(UNAUTHORIZED_EVENT, {
+          detail: { url: requestUrl },
+        }),
+      )
     }
     return Promise.reject(error)
   },
