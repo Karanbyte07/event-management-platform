@@ -1,0 +1,200 @@
+from fastapi import HTTPException, status
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.models.event import Event
+from app.schemas.event import (
+    EventCreate,
+    EventDeleteResponse,
+    EventListResponse,
+    EventResponse,
+    EventStatus,
+    EventUpdate,
+    validate_event_schedule,
+)
+from app.utils.slug import generate_unique_slug
+
+_MAX_SLUG_RETRIES = 5
+
+
+def create_event(
+    db: Session,
+    organization_id: int,
+    payload: EventCreate,
+) -> Event:
+    """Create a new draft event for the authenticated organization with a unique slug."""
+    for attempt in range(_MAX_SLUG_RETRIES):
+        slug = generate_unique_slug(db, payload.name)
+        event = Event(
+            organization_id=organization_id,
+            name=payload.name,
+            slug=slug,
+            description=payload.description,
+            category=payload.category,
+            start_at=payload.start_at,
+            end_at=payload.end_at,
+            venue=payload.venue,
+            mode=payload.mode,
+            organizer_name=payload.organizer_name,
+            contact_email=payload.contact_email,
+            contact_phone=payload.contact_phone,
+            banner_url=payload.banner_url,
+            logo_url=payload.logo_url,
+            status="draft",
+            registration_open=True,
+            max_registrations=payload.max_registrations,
+            registration_start_at=payload.registration_start_at,
+            registration_end_at=payload.registration_end_at,
+        )
+        db.add(event)
+        try:
+            db.commit()
+            db.refresh(event)
+            return event
+        except IntegrityError as exc:
+            db.rollback()
+            err_msg = str(exc.orig).lower() if exc.orig else ""
+            is_slug_conflict = "slug" in err_msg or "ix_events_slug" in err_msg
+            if is_slug_conflict and attempt < _MAX_SLUG_RETRIES - 1:
+                continue
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Could not create event due to a database constraint conflict.",
+            )
+
+    raise HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail="Could not allocate a unique event slug.",
+    )
+
+
+def list_organization_events(
+    db: Session,
+    organization_id: int,
+    *,
+    skip: int = 0,
+    limit: int = 10,
+    status_filter: EventStatus | None = None,
+    category: str | None = None,
+) -> EventListResponse:
+    """List paginated events owned by the authenticated organization, newest first."""
+    filters = [Event.organization_id == organization_id]
+    if status_filter is not None:
+        filters.append(Event.status == status_filter)
+    if category is not None and category.strip():
+        filters.append(func.lower(Event.category) == category.strip().lower())
+
+    total = db.scalar(select(func.count(Event.id)).where(*filters)) or 0
+
+    events = list(
+        db.scalars(
+            select(Event)
+            .where(*filters)
+            .order_by(Event.created_at.desc(), Event.id.desc())
+            .offset(skip)
+            .limit(limit)
+        ).all()
+    )
+
+    return EventListResponse(
+        items=[EventResponse.model_validate(event) for event in events],
+        total=total,
+        skip=skip,
+        limit=limit,
+    )
+
+
+def get_organization_event(
+    db: Session,
+    event_id: int,
+    organization_id: int,
+) -> Event:
+    """Retrieve a single event verifying ownership by the authenticated organization."""
+    event = db.scalar(
+        select(Event).where(
+            Event.id == event_id,
+            Event.organization_id == organization_id,
+        )
+    )
+    if event is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found.",
+        )
+    return event
+
+
+def update_organization_event(
+    db: Session,
+    event_id: int,
+    organization_id: int,
+    payload: EventUpdate,
+) -> Event:
+    """Partially update an organization-owned event after validating combined fields."""
+    event = get_organization_event(db, event_id=event_id, organization_id=organization_id)
+    updates = payload.model_dump(exclude_unset=True)
+
+    combined_start = updates.get("start_at", event.start_at)
+    combined_end = updates.get("end_at", event.end_at)
+    combined_reg_start = updates.get(
+        "registration_start_at", event.registration_start_at
+    )
+    combined_reg_end = updates.get(
+        "registration_end_at", event.registration_end_at
+    )
+
+    try:
+        validate_event_schedule(
+            start_at=combined_start,
+            end_at=combined_end,
+            registration_start_at=combined_reg_start,
+            registration_end_at=combined_reg_end,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(exc),
+        )
+
+    for field_name, value in updates.items():
+        setattr(event, field_name, value)
+
+    db.commit()
+    db.refresh(event)
+    return event
+
+
+def cancel_organization_event(
+    db: Session,
+    event_id: int,
+    organization_id: int,
+) -> Event:
+    """Cancel an organization-owned event and close registration while keeping registrations."""
+    event = get_organization_event(db, event_id=event_id, organization_id=organization_id)
+    if event.status == "cancelled":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Event is already cancelled.",
+        )
+
+    event.status = "cancelled"
+    event.registration_open = False
+    db.commit()
+    db.refresh(event)
+    return event
+
+
+def delete_organization_event(
+    db: Session,
+    event_id: int,
+    organization_id: int,
+) -> EventDeleteResponse:
+    """Delete an organization-owned event and its cascading dependent records."""
+    event = get_organization_event(db, event_id=event_id, organization_id=organization_id)
+    db.delete(event)
+    db.commit()
+    return EventDeleteResponse(
+        message="Event and all associated records deleted successfully.",
+        deleted_event_id=event_id,
+    )
