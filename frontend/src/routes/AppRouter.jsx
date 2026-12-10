@@ -15,15 +15,20 @@ import { PublicEventPage } from '../pages/public/PublicEventPage'
 import { RegistrationFormBuilderPage } from '../pages/registration-form/RegistrationFormBuilderPage'
 import { TicketsManagementPage } from '../pages/tickets/TicketsManagementPage'
 import { ProtectedRoute } from './ProtectedRoute'
+import { PublicOnlyRoute } from './PublicOnlyRoute'
 
 export function AppRouter() {
   return (
     <Routes>
-      {/* Public Auth & Visitor Routes */}
+      {/* Root & Public Visitor Routes */}
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/signup" element={<SignupPage />} />
       <Route path="/event/:slug" element={<PublicEventPage />} />
+
+      {/* Public Auth Routes (redirect to dashboard if already authenticated) */}
+      <Route element={<PublicOnlyRoute />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignupPage />} />
+      </Route>
 
       {/* Protected Organizer Workspace Routes */}
       <Route element={<ProtectedRoute />}>

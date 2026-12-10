@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   Activity,
   CalendarDays,
@@ -8,7 +8,8 @@ import {
   Users,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { LoadingSpinner } from '../../components/common/LoadingSpinner'
+import { ErrorState } from '../../components/common/ErrorState'
+import { LoadingState } from '../../components/common/LoadingState'
 import { PageHeader } from '../../components/common/PageHeader'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -20,6 +21,8 @@ import {
   CardTitle,
 } from '../../components/ui/Card'
 import { EmptyState } from '../../components/ui/EmptyState'
+import { StatCard } from '../../components/ui/StatCard'
+import { useAuth } from '../../hooks/useAuth'
 import api, { extractApiErrorMessage } from '../../services/api'
 
 const STATUS_VARIANTS = {
@@ -38,9 +41,23 @@ function formatDate(isoValue) {
 }
 
 export function DashboardPage() {
+  const { organization } = useAuth()
   const [summary, setSummary] = useState(null)
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState('')
+
+  const loadSummary = useCallback(async () => {
+    setIsLoading(true)
+    setErrorMessage('')
+    try {
+      const response = await api.get('/dashboard/summary')
+      setSummary(response.data)
+    } catch (error) {
+      setErrorMessage(extractApiErrorMessage(error))
+    } finally {
+      setIsLoading(false)
+    }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -77,31 +94,14 @@ export function DashboardPage() {
   const upcomingEvents = summary?.upcoming_events ?? []
   const recentRegistrations = summary?.recent_registrations ?? []
 
-  const statCards = [
-    {
-      label: 'Total Events',
-      value: stats.total_events,
-      icon: CalendarDays,
-      accent: 'bg-indigo-50 text-indigo-600',
-    },
-    {
-      label: 'Active Events',
-      value: stats.active_events,
-      icon: Activity,
-      accent: 'bg-emerald-50 text-emerald-600',
-    },
-    {
-      label: 'Total Registrations',
-      value: stats.total_registrations,
-      icon: Users,
-      accent: 'bg-violet-50 text-violet-600',
-    },
-  ]
-
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Overview"
+        title={
+          organization?.name
+            ? `Welcome back, ${organization.name}`
+            : 'Welcome back'
+        }
         description="Monitor your organization events, active publications, and recent participant signups."
         actions={
           <Link to="/events/new">
@@ -114,12 +114,11 @@ export function DashboardPage() {
       />
 
       {errorMessage && (
-        <div
-          role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
-        >
-          {errorMessage}
-        </div>
+        <ErrorState
+          title="Could not load dashboard summary"
+          message={errorMessage}
+          onRetry={loadSummary}
+        />
       )}
 
       {/* Summary Metric Cards */}
@@ -127,34 +126,33 @@ export function DashboardPage() {
         aria-label="Organization metrics"
         className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
       >
-        {statCards.map((card) => {
-          const IconComponent = card.icon
-          return (
-            <Card key={card.label}>
-              <CardContent className="flex items-center justify-between p-5">
-                <div>
-                  <p className="text-sm font-medium text-slate-500">
-                    {card.label}
-                  </p>
-                  <p className="mt-1.5 text-3xl font-semibold tracking-tight text-slate-900">
-                    {isLoading ? '—' : card.value}
-                  </p>
-                </div>
-                <div
-                  className={`flex h-11 w-11 items-center justify-center rounded-xl ${card.accent}`}
-                >
-                  <IconComponent className="h-5 w-5" aria-hidden="true" />
-                </div>
-              </CardContent>
-            </Card>
-          )
-        })}
+        <StatCard
+          label="Total Events"
+          value={stats.total_events}
+          icon={CalendarDays}
+          isLoading={isLoading}
+          accentClass="bg-indigo-50 text-indigo-600"
+        />
+        <StatCard
+          label="Active Events"
+          value={stats.active_events}
+          icon={Activity}
+          isLoading={isLoading}
+          accentClass="bg-emerald-50 text-emerald-600"
+        />
+        <StatCard
+          label="Total Registrations"
+          value={stats.total_registrations}
+          icon={Users}
+          isLoading={isLoading}
+          accentClass="bg-violet-50 text-violet-600"
+        />
       </section>
 
       {isLoading ? (
         <Card>
           <CardContent>
-            <LoadingSpinner label="Loading organization dashboard..." />
+            <LoadingState label="Loading organization dashboard..." />
           </CardContent>
         </Card>
       ) : (

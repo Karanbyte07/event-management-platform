@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
-import { LoadingSpinner } from '../components/common/LoadingSpinner'
+import { LoadingState } from '../components/common/LoadingState'
 import { useAuth } from '../hooks/useAuth'
 
 export function ProtectedRoute() {
@@ -9,7 +9,7 @@ export function ProtectedRoute() {
   if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <LoadingSpinner label="Verifying organization session..." />
+        <LoadingState label="Verifying organization session..." />
       </div>
     )
   }

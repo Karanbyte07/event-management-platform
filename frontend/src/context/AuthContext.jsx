@@ -4,9 +4,11 @@ import api, {
   UNAUTHORIZED_EVENT,
   clearStoredAccessToken,
   getStoredAccessToken,
+  setStoredAccessToken,
 } from '../services/api'
 
 export function AuthProvider({ children }) {
+  const [token, setToken] = useState(() => getStoredAccessToken())
   const [organization, setOrganization] = useState(null)
   const [isLoading, setIsLoading] = useState(() =>
     Boolean(getStoredAccessToken()),
@@ -14,13 +16,15 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(() => {
     clearStoredAccessToken()
+    setToken(null)
     setOrganization(null)
     setIsLoading(false)
   }, [])
 
-  const refreshOrganization = useCallback(async () => {
-    const token = getStoredAccessToken()
-    if (!token) {
+  const fetchCurrentOrganization = useCallback(async () => {
+    const activeToken = getStoredAccessToken()
+    if (!activeToken) {
+      setToken(null)
       setOrganization(null)
       setIsLoading(false)
       return null
@@ -29,16 +33,39 @@ export function AuthProvider({ children }) {
     setIsLoading(true)
     try {
       const response = await api.get('/auth/me')
+      setToken(activeToken)
       setOrganization(response.data)
       return response.data
     } catch {
       clearStoredAccessToken()
+      setToken(null)
       setOrganization(null)
       return null
     } finally {
       setIsLoading(false)
     }
   }, [])
+
+  const login = useCallback(
+    async ({ email, password }) => {
+      const response = await api.post('/auth/login', { email, password })
+      const accessToken = response.data?.access_token
+      if (!accessToken) {
+        throw new Error('Authentication response did not include an access token.')
+      }
+
+      setStoredAccessToken(accessToken)
+      setToken(accessToken)
+      const profile = await fetchCurrentOrganization()
+      if (!profile) {
+        clearStoredAccessToken()
+        setToken(null)
+        throw new Error('Unable to load organization profile after sign-in.')
+      }
+      return profile
+    },
+    [fetchCurrentOrganization],
+  )
 
   useEffect(() => {
     if (!getStoredAccessToken()) {
@@ -56,6 +83,7 @@ export function AuthProvider({ children }) {
       .catch(() => {
         if (!cancelled) {
           clearStoredAccessToken()
+          setToken(null)
           setOrganization(null)
         }
       })
@@ -72,6 +100,7 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     const handleUnauthorized = () => {
+      setToken(null)
       setOrganization(null)
       setIsLoading(false)
     }
@@ -84,12 +113,15 @@ export function AuthProvider({ children }) {
   const value = useMemo(
     () => ({
       organization,
-      isAuthenticated: Boolean(organization),
+      token,
+      isAuthenticated: Boolean(organization && token),
       isLoading,
-      refreshOrganization,
+      login,
       logout,
+      fetchCurrentOrganization,
+      refreshOrganization: fetchCurrentOrganization,
     }),
-    [organization, isLoading, refreshOrganization, logout],
+    [organization, token, isLoading, login, logout, fetchCurrentOrganization],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

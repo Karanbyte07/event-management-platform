@@ -13,8 +13,8 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 function resolveHeaderMeta(pathname, eventId) {
   if (pathname === '/dashboard') {
     return {
-      title: 'Overview',
-      breadcrumbs: [{ label: 'Workspace', to: '/dashboard' }, { label: 'Overview' }],
+      title: 'Dashboard',
+      breadcrumbs: [{ label: 'Workspace', to: '/dashboard' }, { label: 'Dashboard' }],
     }
   }
   if (pathname === '/events') {

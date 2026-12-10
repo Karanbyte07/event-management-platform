@@ -26,8 +26,8 @@ export function Sidebar({
 
   const navItems = [
     {
-      key: 'overview',
-      label: 'Overview',
+      key: 'dashboard',
+      label: 'Dashboard',
       to: '/dashboard',
       icon: LayoutDashboard,
       isActive: location.pathname === '/dashboard',
@@ -97,10 +97,10 @@ export function Sidebar({
           {!isCollapsed && (
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-white">
-                {organization?.name || 'EventFlow Org'}
+                EventFlow
               </p>
               <p className="truncate text-xs text-slate-400">
-                Organizer Workspace
+                Event Platform
               </p>
             </div>
           )}
