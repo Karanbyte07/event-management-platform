@@ -1,8 +1,9 @@
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from sqlalchemy import text
+from sqlalchemy.orm import Session
 
-from app.db.session import engine
+from app.db.session import get_db
 
 app = FastAPI(
     title="Event Management Platform"
@@ -15,13 +16,10 @@ def home():
 
 
 @app.get("/health/db")
-def database_health():
+def database_health(db: Session = Depends(get_db)):
     try:
-        with engine.connect() as connection:
-            connection.execute(text("SELECT 1"))
-
+        db.execute(text("SELECT 1"))
         return {"database": "connected"}
-
     except Exception:
         raise HTTPException(
             status_code=503,
