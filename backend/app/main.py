@@ -1,19 +1,29 @@
-from fastapi import FastAPI
 
+from fastapi import FastAPI, HTTPException
+from sqlalchemy import text
+
+from app.db.session import engine
 
 app = FastAPI(
-    title = "Event Management Platform",
-    description = "An API for managing events, attendees, and related functionalities.",
+    title="Event Management Platform"
 )
+
 
 @app.get("/")
 def home():
-    return{
-        "message": "Event Management Platform is running."
-    }
+    return {"message": "Event Platform API is running"}
 
-@app.get("/health")
-def health_check():
-    return {
-        "status": "healthy"
-    }
+
+@app.get("/health/db")
+def database_health():
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+
+        return {"database": "connected"}
+
+    except Exception:
+        raise HTTPException(
+            status_code=503,
+            detail="Database connection failed"
+        )
