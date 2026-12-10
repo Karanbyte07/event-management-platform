@@ -11,6 +11,13 @@ from app.schemas.dashboard import (
     DashboardStats,
     DashboardSummaryResponse,
 )
+from app.schemas.event import (
+    EventCreate,
+    EventDeleteResponse,
+    EventListResponse,
+    EventResponse,
+    EventUpdate,
+)
 
 __all__ = [
     "OrganizationSignup",
@@ -22,4 +29,9 @@ __all__ = [
     "DashboardEventItem",
     "DashboardRegistrationItem",
     "DashboardSummaryResponse",
+    "EventCreate",
+    "EventUpdate",
+    "EventResponse",
+    "EventListResponse",
+    "EventDeleteResponse",
 ]
