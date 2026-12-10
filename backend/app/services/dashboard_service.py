@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.models.event import Event
 from app.models.registration import Registration
 from app.models.ticket_category import TicketCategory
+from app.services.event_service import NON_COUNTING_REGISTRATION_STATUS
 from app.schemas.dashboard import (
     DashboardEventItem,
     DashboardPastEventItem,
@@ -35,7 +36,10 @@ def _get_dashboard_stats(
         db.scalar(
             select(func.count(Registration.id))
             .join(Event, Registration.event_id == Event.id)
-            .where(Event.organization_id == organization_id)
+            .where(
+                Event.organization_id == organization_id,
+                Registration.status != NON_COUNTING_REGISTRATION_STATUS,
+            )
         )
         or 0
     )

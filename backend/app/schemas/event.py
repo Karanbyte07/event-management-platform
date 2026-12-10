@@ -7,6 +7,7 @@ from pydantic import (
     ConfigDict,
     EmailStr,
     Field,
+    StrictBool,
     model_validator,
 )
 
@@ -34,6 +35,7 @@ _NON_NULLABLE_UPDATE_FIELDS = (
     "organizer_name",
     "contact_email",
     "contact_phone",
+    "registration_open",
 )
 
 
@@ -120,6 +122,7 @@ class EventUpdate(BaseModel):
     max_registrations: int | None = Field(default=None, gt=0)
     registration_start_at: AwareDatetime | None = None
     registration_end_at: AwareDatetime | None = None
+    registration_open: StrictBool | None = None
 
     @model_validator(mode="after")
     def validate_non_null_fields(self) -> "EventUpdate":
@@ -175,3 +178,15 @@ class EventDeleteResponse(BaseModel):
 
     message: str
     deleted_event_id: int
+
+
+class EventPublishResponse(BaseModel):
+    """Response returned after publishing an event with its public URL."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    status: EventStatus
+    slug: str
+    public_url: str
+    public_api_url: str
