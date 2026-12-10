@@ -18,6 +18,20 @@ from app.schemas.event import (
     EventResponse,
     EventUpdate,
 )
+from app.schemas.landing_page import (
+    LandingPageCreate,
+    LandingPageInfo,
+    LandingPagePreviewResponse,
+    LandingPageResponse,
+    LandingPageUpdate,
+    LandingSectionCreate,
+    LandingSectionDeleteResponse,
+    LandingSectionReorder,
+    LandingSectionResponse,
+    LandingSectionUpdate,
+    ThemeConfig,
+    ThemeUpdate,
+)
 
 __all__ = [
     "OrganizationSignup",
@@ -34,4 +48,16 @@ __all__ = [
     "EventResponse",
     "EventListResponse",
     "EventDeleteResponse",
+    "ThemeConfig",
+    "ThemeUpdate",
+    "LandingPageCreate",
+    "LandingPageUpdate",
+    "LandingPageInfo",
+    "LandingPageResponse",
+    "LandingSectionCreate",
+    "LandingSectionUpdate",
+    "LandingSectionResponse",
+    "LandingSectionReorder",
+    "LandingPagePreviewResponse",
+    "LandingSectionDeleteResponse",
 ]

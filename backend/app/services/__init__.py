@@ -7,6 +7,16 @@ from app.services.event_service import (
     list_organization_events,
     update_organization_event,
 )
+from app.services.landing_page_service import (
+    add_section,
+    create_landing_page,
+    delete_section,
+    get_landing_page,
+    get_landing_page_preview,
+    reorder_sections,
+    update_landing_page,
+    update_section,
+)
 
 __all__ = [
     "get_dashboard_summary",
@@ -16,4 +26,12 @@ __all__ = [
     "update_organization_event",
     "cancel_organization_event",
     "delete_organization_event",
+    "create_landing_page",
+    "get_landing_page",
+    "update_landing_page",
+    "add_section",
+    "update_section",
+    "delete_section",
+    "reorder_sections",
+    "get_landing_page_preview",
 ]
