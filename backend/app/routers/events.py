@@ -9,6 +9,7 @@ from app.schemas.event import (
     EventCreate,
     EventDeleteResponse,
     EventListResponse,
+    EventPublishResponse,
     EventResponse,
     EventStatus,
     EventUpdate,
@@ -19,6 +20,8 @@ from app.services.event_service import (
     delete_organization_event,
     get_organization_event,
     list_organization_events,
+    publish_organization_event,
+    unpublish_organization_event,
     update_organization_event,
 )
 
@@ -102,6 +105,42 @@ def update_organization_event_endpoint(
         event_id=event_id,
         organization_id=current_organization.id,
         payload=payload,
+    )
+
+
+@router.post(
+    "/{event_id}/publish",
+    response_model=EventPublishResponse,
+    status_code=status.HTTP_200_OK,
+)
+def publish_organization_event_endpoint(
+    event_id: int,
+    current_organization: Organization = Depends(get_current_organization),
+    db: Session = Depends(get_db),
+) -> EventPublishResponse:
+    """Validate publishing prerequisites and publish the organization-owned event."""
+    return publish_organization_event(
+        db=db,
+        event_id=event_id,
+        organization_id=current_organization.id,
+    )
+
+
+@router.post(
+    "/{event_id}/unpublish",
+    response_model=EventResponse,
+    status_code=status.HTTP_200_OK,
+)
+def unpublish_organization_event_endpoint(
+    event_id: int,
+    current_organization: Organization = Depends(get_current_organization),
+    db: Session = Depends(get_db),
+) -> Event:
+    """Revert a published event back to draft while preserving slug and data."""
+    return unpublish_organization_event(
+        db=db,
+        event_id=event_id,
+        organization_id=current_organization.id,
     )
 
 

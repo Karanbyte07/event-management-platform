@@ -15,6 +15,7 @@ from app.schemas.event import (
     EventCreate,
     EventDeleteResponse,
     EventListResponse,
+    EventPublishResponse,
     EventResponse,
     EventUpdate,
 )
@@ -31,6 +32,18 @@ from app.schemas.landing_page import (
     LandingSectionUpdate,
     ThemeConfig,
     ThemeUpdate,
+)
+from app.schemas.registration import (
+    ParticipantRegistrationCreate,
+    PublicEventDetailResponse,
+    PublicEventInfo,
+    PublicLandingPage,
+    PublicLandingSection,
+    PublicRegistrationForm,
+    PublicRegistrationStatus,
+    PublicTicketCategory,
+    RegistrationConfirmationResponse,
+    RegistrationResponse,
 )
 from app.schemas.registration_form import (
     RegistrationFieldDefinition,
@@ -66,6 +79,7 @@ __all__ = [
     "EventResponse",
     "EventListResponse",
     "EventDeleteResponse",
+    "EventPublishResponse",
     "ThemeConfig",
     "ThemeUpdate",
     "LandingPageCreate",
@@ -92,4 +106,14 @@ __all__ = [
     "EventCapacityResponse",
     "EventRegistrationSettingsUpdate",
     "TicketCategoryDeleteResponse",
+    "PublicEventInfo",
+    "PublicLandingSection",
+    "PublicLandingPage",
+    "PublicRegistrationForm",
+    "PublicTicketCategory",
+    "PublicRegistrationStatus",
+    "PublicEventDetailResponse",
+    "ParticipantRegistrationCreate",
+    "RegistrationResponse",
+    "RegistrationConfirmationResponse",
 ]

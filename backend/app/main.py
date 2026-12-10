@@ -9,6 +9,7 @@ from app.routers import (
     dashboard_router,
     events_router,
     landing_pages_router,
+    public_router,
     registration_forms_router,
     tickets_router,
 )
@@ -23,6 +24,7 @@ app.include_router(events_router)
 app.include_router(landing_pages_router)
 app.include_router(registration_forms_router)
 app.include_router(tickets_router)
+app.include_router(public_router)
 
 
 @app.get("/")

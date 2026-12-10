@@ -1,4 +1,9 @@
 from app.services.dashboard_service import get_dashboard_summary
+from app.services.email_service import (
+    EmailDeliveryResult,
+    is_smtp_configured,
+    send_registration_confirmation_email,
+)
 from app.services.event_service import (
     NON_COUNTING_REGISTRATION_STATUS,
     cancel_organization_event,
@@ -7,6 +12,8 @@ from app.services.event_service import (
     delete_organization_event,
     get_organization_event,
     list_organization_events,
+    publish_organization_event,
+    unpublish_organization_event,
     update_organization_event,
 )
 from app.services.landing_page_service import (
@@ -24,6 +31,11 @@ from app.services.registration_form_service import (
     get_registration_form,
     update_registration_form,
     update_registration_form_status,
+)
+from app.services.registration_service import (
+    get_public_event_by_slug,
+    register_participant,
+    validate_registration_answers,
 )
 from app.services.ticket_service import (
     calculate_capacity,
@@ -50,6 +62,8 @@ __all__ = [
     "list_organization_events",
     "get_organization_event",
     "update_organization_event",
+    "publish_organization_event",
+    "unpublish_organization_event",
     "cancel_organization_event",
     "delete_organization_event",
     "create_landing_page",
@@ -78,4 +92,10 @@ __all__ = [
     "get_event_ticket_availability",
     "update_event_registration_settings",
     "lock_and_validate_registration_capacity",
+    "EmailDeliveryResult",
+    "is_smtp_configured",
+    "send_registration_confirmation_email",
+    "get_public_event_by_slug",
+    "validate_registration_answers",
+    "register_participant",
 ]

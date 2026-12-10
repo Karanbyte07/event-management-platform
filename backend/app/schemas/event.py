@@ -178,3 +178,15 @@ class EventDeleteResponse(BaseModel):
 
     message: str
     deleted_event_id: int
+
+
+class EventPublishResponse(BaseModel):
+    """Response returned after publishing an event with its public URL."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    status: EventStatus
+    slug: str
+    public_url: str
+    public_api_url: str

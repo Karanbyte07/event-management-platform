@@ -1,18 +1,27 @@
 from fastapi import HTTPException, status
+from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models.event import Event
+from app.models.landing_page import LandingPage
 from app.models.registration import Registration
+from app.models.registration_form import RegistrationForm
+from app.models.ticket_category import TicketCategory
 from app.schemas.event import (
     EventCreate,
     EventDeleteResponse,
     EventListResponse,
+    EventPublishResponse,
     EventResponse,
     EventStatus,
     EventUpdate,
     validate_event_schedule,
+)
+from app.schemas.registration_form import (
+    RESERVED_PARTICIPANT_KEYS,
+    RegistrationFieldDefinition,
 )
 from app.utils.slug import generate_unique_slug
 
@@ -230,3 +239,117 @@ def delete_organization_event(
         message="Event and all associated records deleted successfully.",
         deleted_event_id=event_id,
     )
+
+
+def publish_organization_event(
+    db: Session,
+    event_id: int,
+    organization_id: int,
+) -> EventPublishResponse:
+    """Validate prerequisites and publish an organization-owned event."""
+    event = get_organization_event(db, event_id=event_id, organization_id=organization_id)
+    if event.status == "cancelled":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cancelled events cannot be published.",
+        )
+
+    try:
+        validate_event_schedule(
+            start_at=event.start_at,
+            end_at=event.end_at,
+            registration_start_at=event.registration_start_at,
+            registration_end_at=event.registration_end_at,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=f"Event schedule is invalid for publishing: {exc}",
+        )
+
+    landing_page_id = db.scalar(
+        select(LandingPage.id).where(LandingPage.event_id == event.id)
+    )
+    if landing_page_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="A landing page must be created before publishing the event.",
+        )
+
+    form = db.scalar(
+        select(RegistrationForm).where(RegistrationForm.event_id == event.id)
+    )
+    if form is None or not form.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="An active registration form is required before publishing the event.",
+        )
+
+    if not isinstance(form.fields_json, list) or len(form.fields_json) == 0:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Registration form must define at least one custom field before publishing.",
+        )
+
+    try:
+        parsed_fields = [
+            RegistrationFieldDefinition.model_validate(item)
+            for item in form.fields_json
+        ]
+    except ValidationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=f"Registration form configuration is invalid: {exc.errors()[0]['msg']}",
+        )
+
+    if any(field.key in RESERVED_PARTICIPANT_KEYS for field in parsed_fields):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Registration form cannot redefine reserved participant fields (full_name, email, phone).",
+        )
+
+    active_ticket_count = (
+        db.scalar(
+            select(func.count(TicketCategory.id)).where(
+                TicketCategory.event_id == event.id,
+                TicketCategory.is_active.is_(True),
+            )
+        )
+        or 0
+    )
+    if active_ticket_count == 0:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="At least one active ticket category is required before publishing the event.",
+        )
+
+    event.status = "published"
+    db.commit()
+    db.refresh(event)
+
+    return EventPublishResponse(
+        id=event.id,
+        status=event.status,  # type: ignore[arg-type]
+        slug=event.slug,
+        public_url=f"/events/{event.slug}",
+        public_api_url=f"/api/public/events/{event.slug}",
+    )
+
+
+def unpublish_organization_event(
+    db: Session,
+    event_id: int,
+    organization_id: int,
+) -> Event:
+    """Revert a published event back to draft without deleting data or altering slug."""
+    event = get_organization_event(db, event_id=event_id, organization_id=organization_id)
+    if event.status == "cancelled":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cancelled events cannot be unpublished into draft status.",
+        )
+
+    event.status = "draft"
+    db.commit()
+    db.refresh(event)
+    return event
