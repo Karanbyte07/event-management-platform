@@ -1,6 +1,8 @@
 from app.services.dashboard_service import get_dashboard_summary
 from app.services.event_service import (
+    NON_COUNTING_REGISTRATION_STATUS,
     cancel_organization_event,
+    count_valid_event_registrations,
     create_event,
     delete_organization_event,
     get_organization_event,
@@ -23,8 +25,26 @@ from app.services.registration_form_service import (
     update_registration_form,
     update_registration_form_status,
 )
+from app.services.ticket_service import (
+    calculate_capacity,
+    compute_event_availability,
+    count_valid_category_registrations,
+    create_ticket_category,
+    delete_ticket_category,
+    evaluate_event_registration_status,
+    evaluate_ticket_availability,
+    get_event_ticket_availability,
+    get_ticket_category,
+    list_ticket_categories,
+    lock_and_validate_registration_capacity,
+    update_event_registration_settings,
+    update_ticket_category,
+    update_ticket_category_status,
+)
 
 __all__ = [
+    "NON_COUNTING_REGISTRATION_STATUS",
+    "count_valid_event_registrations",
     "get_dashboard_summary",
     "create_event",
     "list_organization_events",
@@ -44,4 +64,18 @@ __all__ = [
     "get_registration_form",
     "update_registration_form",
     "update_registration_form_status",
+    "calculate_capacity",
+    "count_valid_category_registrations",
+    "evaluate_event_registration_status",
+    "evaluate_ticket_availability",
+    "compute_event_availability",
+    "create_ticket_category",
+    "list_ticket_categories",
+    "get_ticket_category",
+    "update_ticket_category",
+    "update_ticket_category_status",
+    "delete_ticket_category",
+    "get_event_ticket_availability",
+    "update_event_registration_settings",
+    "lock_and_validate_registration_capacity",
 ]

@@ -4,6 +4,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models.event import Event
+from app.models.registration import Registration
 from app.schemas.event import (
     EventCreate,
     EventDeleteResponse,
@@ -16,6 +17,20 @@ from app.schemas.event import (
 from app.utils.slug import generate_unique_slug
 
 _MAX_SLUG_RETRIES = 5
+NON_COUNTING_REGISTRATION_STATUS = "cancelled"
+
+
+def count_valid_event_registrations(db: Session, event_id: int) -> int:
+    """Count registrations that consume event capacity (all except cancelled)."""
+    return (
+        db.scalar(
+            select(func.count(Registration.id)).where(
+                Registration.event_id == event_id,
+                Registration.status != NON_COUNTING_REGISTRATION_STATUS,
+            )
+        )
+        or 0
+    )
 
 
 def create_event(
@@ -156,6 +171,23 @@ def update_organization_event(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=str(exc),
         )
+
+    if event.status == "cancelled" and updates.get("registration_open") is True:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cannot open registrations for a cancelled event.",
+        )
+
+    if "max_registrations" in updates and updates["max_registrations"] is not None:
+        existing_registrations = count_valid_event_registrations(db, event.id)
+        if updates["max_registrations"] < existing_registrations:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(
+                    f"max_registrations cannot be lower than existing valid "
+                    f"registrations ({existing_registrations})."
+                ),
+            )
 
     for field_name, value in updates.items():
         setattr(event, field_name, value)

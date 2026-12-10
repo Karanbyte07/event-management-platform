@@ -39,6 +39,17 @@ from app.schemas.registration_form import (
     RegistrationFormStatusUpdate,
     RegistrationFormUpdate,
 )
+from app.schemas.ticket import (
+    EventCapacityResponse,
+    EventRegistrationSettingsUpdate,
+    TicketAvailabilityResponse,
+    TicketCategoryCreate,
+    TicketCategoryDeleteResponse,
+    TicketCategoryListResponse,
+    TicketCategoryResponse,
+    TicketCategoryStatusUpdate,
+    TicketCategoryUpdate,
+)
 
 __all__ = [
     "OrganizationSignup",
@@ -72,4 +83,13 @@ __all__ = [
     "RegistrationFormUpdate",
     "RegistrationFormResponse",
     "RegistrationFormStatusUpdate",
+    "TicketCategoryCreate",
+    "TicketCategoryUpdate",
+    "TicketCategoryStatusUpdate",
+    "TicketCategoryResponse",
+    "TicketCategoryListResponse",
+    "TicketAvailabilityResponse",
+    "EventCapacityResponse",
+    "EventRegistrationSettingsUpdate",
+    "TicketCategoryDeleteResponse",
 ]
