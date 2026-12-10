@@ -17,6 +17,12 @@ from app.services.landing_page_service import (
     update_landing_page,
     update_section,
 )
+from app.services.registration_form_service import (
+    create_registration_form,
+    get_registration_form,
+    update_registration_form,
+    update_registration_form_status,
+)
 
 __all__ = [
     "get_dashboard_summary",
@@ -34,4 +40,8 @@ __all__ = [
     "delete_section",
     "reorder_sections",
     "get_landing_page_preview",
+    "create_registration_form",
+    "get_registration_form",
+    "update_registration_form",
+    "update_registration_form_status",
 ]

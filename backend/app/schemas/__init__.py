@@ -32,6 +32,13 @@ from app.schemas.landing_page import (
     ThemeConfig,
     ThemeUpdate,
 )
+from app.schemas.registration_form import (
+    RegistrationFieldDefinition,
+    RegistrationFormCreate,
+    RegistrationFormResponse,
+    RegistrationFormStatusUpdate,
+    RegistrationFormUpdate,
+)
 
 __all__ = [
     "OrganizationSignup",
@@ -60,4 +67,9 @@ __all__ = [
     "LandingSectionReorder",
     "LandingPagePreviewResponse",
     "LandingSectionDeleteResponse",
+    "RegistrationFieldDefinition",
+    "RegistrationFormCreate",
+    "RegistrationFormUpdate",
+    "RegistrationFormResponse",
+    "RegistrationFormStatusUpdate",
 ]

@@ -9,6 +9,7 @@ from app.routers import (
     dashboard_router,
     events_router,
     landing_pages_router,
+    registration_forms_router,
 )
 
 app = FastAPI(
@@ -19,6 +20,7 @@ app.include_router(auth_router)
 app.include_router(dashboard_router)
 app.include_router(events_router)
 app.include_router(landing_pages_router)
+app.include_router(registration_forms_router)
 
 
 @app.get("/")
