@@ -2,6 +2,7 @@ from datetime import timedelta
 import json
 from typing import Any
 import unittest
+import uuid
 
 import anyio
 from sqlalchemy import delete, select
@@ -87,16 +88,17 @@ def _asgi_request(
 
 
 class TestOrganizationAuthAPI(unittest.TestCase):
-    SIGNUP_PAYLOAD = {
-        "name": "Tech Club",
-        "email": "TechClub@gmail.com",
-        "phone": "9876543210",
-        "password": "StrongPassword@123",
-        "logo_url": None,
-        "description": "College technical society",
-    }
-
     def setUp(self) -> None:
+        self.test_email_raw = f"TechClub.{uuid.uuid4().hex[:8]}@example.com"
+        self.test_email = self.test_email_raw.lower()
+        self.signup_payload = {
+            "name": "Tech Club",
+            "email": self.test_email_raw,
+            "phone": "9876543210",
+            "password": "StrongPassword@123",
+            "logo_url": None,
+            "description": "College technical society",
+        }
         self.connection = engine.connect()
         self.transaction = self.connection.begin()
         self.db = Session(
@@ -118,7 +120,7 @@ class TestOrganizationAuthAPI(unittest.TestCase):
         self.connection.close()
 
     def _signup_default(self) -> ASGIResponse:
-        return _asgi_request("POST", "/api/auth/signup", json_body=self.SIGNUP_PAYLOAD)
+        return _asgi_request("POST", "/api/auth/signup", json_body=self.signup_payload)
 
     def _login(self, email: str, password: str) -> ASGIResponse:
         return _asgi_request(
@@ -136,7 +138,7 @@ class TestOrganizationAuthAPI(unittest.TestCase):
         data = resp.json()
         self.assertIsInstance(data["id"], int)
         self.assertEqual(data["name"], "Tech Club")
-        self.assertEqual(data["email"], "techclub@gmail.com")
+        self.assertEqual(data["email"], self.test_email)
         self.assertEqual(data["phone"], "9876543210")
         self.assertIsNone(data["logo_url"])
         self.assertEqual(data["description"], "College technical society")
@@ -145,27 +147,30 @@ class TestOrganizationAuthAPI(unittest.TestCase):
         self.assertNotIn("password_hash", data)
 
         org = self.db.scalar(
-            select(Organization).where(Organization.email == "techclub@gmail.com")
+            select(Organization).where(Organization.email == self.test_email)
         )
         self.assertIsNotNone(org)
         self.assertTrue(org.password_hash.startswith("$argon2"))
-        self.assertNotEqual(org.password_hash, self.SIGNUP_PAYLOAD["password"])
+        self.assertNotEqual(org.password_hash, self.signup_payload["password"])
 
     def test_signup_duplicate_email_returns_409(self) -> None:
         first = self._signup_default()
         self.assertEqual(first.status_code, 201)
 
-        duplicate_payload = {**self.SIGNUP_PAYLOAD, "email": "TECHCLUB@GMAIL.COM"}
+        duplicate_payload = {
+            **self.signup_payload,
+            "email": self.test_email.upper(),
+        }
         second = _asgi_request("POST", "/api/auth/signup", json_body=duplicate_payload)
         self.assertEqual(second.status_code, 409)
 
     def test_signup_invalid_email_returns_422(self) -> None:
-        bad_payload = {**self.SIGNUP_PAYLOAD, "email": "not-an-email"}
+        bad_payload = {**self.signup_payload, "email": "not-an-email"}
         resp = _asgi_request("POST", "/api/auth/signup", json_body=bad_payload)
         self.assertEqual(resp.status_code, 422)
 
     def test_signup_short_password_returns_422(self) -> None:
-        bad_payload = {**self.SIGNUP_PAYLOAD, "password": "short"}
+        bad_payload = {**self.signup_payload, "password": "short"}
         resp = _asgi_request("POST", "/api/auth/signup", json_body=bad_payload)
         self.assertEqual(resp.status_code, 422)
 
@@ -175,7 +180,7 @@ class TestOrganizationAuthAPI(unittest.TestCase):
         signup_resp = self._signup_default()
         org_id = signup_resp.json()["id"]
 
-        login_resp = self._login("TECHCLUB@GMAIL.COM", "StrongPassword@123")
+        login_resp = self._login(self.test_email.upper(), "StrongPassword@123")
         self.assertEqual(login_resp.status_code, 200)
 
         token_data = login_resp.json()
@@ -198,14 +203,14 @@ class TestOrganizationAuthAPI(unittest.TestCase):
 
     def test_login_wrong_password_returns_401(self) -> None:
         self._signup_default()
-        resp = self._login("techclub@gmail.com", "WrongPassword@123")
+        resp = self._login(self.test_email, "WrongPassword@123")
         self.assertEqual(resp.status_code, 401)
         self.assertEqual(resp.headers.get("www-authenticate"), "Bearer")
 
     def test_login_unknown_email_returns_401_with_same_message(self) -> None:
         self._signup_default()
-        wrong_pw = self._login("techclub@gmail.com", "WrongPassword@123")
-        unknown_email = self._login("nobody@gmail.com", "StrongPassword@123")
+        wrong_pw = self._login(self.test_email, "WrongPassword@123")
+        unknown_email = self._login("nobody@example.com", "StrongPassword@123")
 
         self.assertEqual(unknown_email.status_code, 401)
         self.assertEqual(unknown_email.headers.get("www-authenticate"), "Bearer")
@@ -215,7 +220,7 @@ class TestOrganizationAuthAPI(unittest.TestCase):
 
     def test_me_valid_token_returns_own_profile(self) -> None:
         signup_data = self._signup_default().json()
-        access_token = self._login("techclub@gmail.com", "StrongPassword@123").json()[
+        access_token = self._login(self.test_email, "StrongPassword@123").json()[
             "access_token"
         ]
 
@@ -227,7 +232,7 @@ class TestOrganizationAuthAPI(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         profile = resp.json()
         self.assertEqual(profile["id"], signup_data["id"])
-        self.assertEqual(profile["email"], "techclub@gmail.com")
+        self.assertEqual(profile["email"], self.test_email)
         self.assertEqual(profile["name"], "Tech Club")
         self.assertNotIn("password_hash", profile)
         self.assertNotIn("password", profile)

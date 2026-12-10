@@ -4,13 +4,14 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.routers import auth_router
+from app.routers import auth_router, dashboard_router
 
 app = FastAPI(
     title="Event Management Platform"
 )
 
 app.include_router(auth_router)
+app.include_router(dashboard_router)
 
 
 @app.get("/")
