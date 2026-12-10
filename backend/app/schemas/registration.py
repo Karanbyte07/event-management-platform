@@ -1,9 +1,9 @@
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StrictBool
 
-from app.schemas.event import EventMode
+from app.schemas.event import EventMode, EventStatus
 from app.schemas.landing_page import SectionType, ThemeConfig
 from app.schemas.registration_form import RegistrationFieldDefinition
 
@@ -123,3 +123,66 @@ class RegistrationConfirmationResponse(BaseModel):
     participant_name: str
     participant_email: EmailStr
     registered_at: datetime
+
+
+class ParticipantAnswerItem(BaseModel):
+    """Single custom answer stored for a participant registration."""
+
+    field_key: str
+    field_label: str
+    answer_value: Any
+
+
+class ParticipantListItem(BaseModel):
+    """Summary row for an event participant registration."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    registration_code: str
+    full_name: str
+    email: EmailStr
+    phone: str | None = None
+    ticket_category_id: int
+    ticket_category_name: str
+    status: str
+    created_at: datetime
+
+
+class ParticipantListResponse(BaseModel):
+    """Paginated participant list for an organization-owned event."""
+
+    items: list[ParticipantListItem]
+    total: int
+    skip: int
+    limit: int
+
+
+class ParticipantDetailResponse(BaseModel):
+    """Full participant registration details including custom form answers."""
+
+    id: int
+    registration_code: str
+    full_name: str
+    email: EmailStr
+    phone: str | None = None
+    status: str
+    created_at: datetime
+    event: PublicEventInfo
+    ticket_category_id: int
+    ticket_category_name: str
+    answers: list[ParticipantAnswerItem]
+
+
+class EventRegistrationStatusUpdateRequest(BaseModel):
+    """Request body for toggling manual registration open/closed status."""
+
+    registration_open: StrictBool
+
+
+class EventRegistrationStatusResponse(BaseModel):
+    """Updated event registration toggle status."""
+
+    event_id: int
+    status: EventStatus
+    registration_open: bool

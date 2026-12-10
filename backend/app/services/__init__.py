@@ -4,6 +4,7 @@ from app.services.email_service import (
     is_smtp_configured,
     send_registration_confirmation_email,
 )
+from app.services.event_analytics_service import get_event_analytics
 from app.services.event_service import (
     NON_COUNTING_REGISTRATION_STATUS,
     cancel_organization_event,
@@ -33,8 +34,12 @@ from app.services.registration_form_service import (
     update_registration_form_status,
 )
 from app.services.registration_service import (
+    export_event_registrations_csv,
+    get_event_registration_detail,
     get_public_event_by_slug,
+    list_event_registrations,
     register_participant,
+    sanitize_csv_cell,
     validate_registration_answers,
 )
 from app.services.ticket_service import (
@@ -66,6 +71,7 @@ __all__ = [
     "unpublish_organization_event",
     "cancel_organization_event",
     "delete_organization_event",
+    "get_event_analytics",
     "create_landing_page",
     "get_landing_page",
     "update_landing_page",
@@ -98,4 +104,8 @@ __all__ = [
     "get_public_event_by_slug",
     "validate_registration_answers",
     "register_participant",
+    "list_event_registrations",
+    "get_event_registration_detail",
+    "export_event_registrations_csv",
+    "sanitize_csv_cell",
 ]

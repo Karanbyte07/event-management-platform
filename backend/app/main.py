@@ -7,10 +7,12 @@ from app.db.session import get_db
 from app.routers import (
     auth_router,
     dashboard_router,
+    event_analytics_router,
     events_router,
     landing_pages_router,
     public_router,
     registration_forms_router,
+    registrations_router,
     tickets_router,
 )
 
@@ -21,8 +23,10 @@ app = FastAPI(
 app.include_router(auth_router)
 app.include_router(dashboard_router)
 app.include_router(events_router)
+app.include_router(event_analytics_router)
 app.include_router(landing_pages_router)
 app.include_router(registration_forms_router)
+app.include_router(registrations_router)
 app.include_router(tickets_router)
 app.include_router(public_router)
 
