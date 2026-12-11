@@ -326,6 +326,10 @@ The frontend will be available at the local URL displayed by Vite, usually:
 
 `http://localhost:5173`
 
+### Vercel deployment
+
+Set the Vercel project's **Root Directory** to `frontend` and deploy the Vite app from there. `frontend/vercel.json` rewrites direct requests for client-side routes (for example, `/login` or `/event/example`) to the SPA entry point so React Router can resolve them after a refresh.
+
 ---
 
 ## Environment Variables
