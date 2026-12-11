@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import {
   buildEventCreatePayload,
   buildEventUpdatePayload,
+  clearEventFieldError,
   getEventActionAvailability,
+  mapEventToForm,
   splitIsoToLocalDateAndTime,
   toTimezoneAwareIso,
   validateEventStep,
@@ -159,4 +161,35 @@ test('getEventActionAvailability restricts actions cleanly by status', () => {
     canCancel: false,
     canDelete: true,
   })
+})
+
+test('mapEventToForm and clearEventFieldError populate and clear errors safely', () => {
+  const startIso = toTimezoneAwareIso('2027-10-05', '11:15')
+  const endIso = toTimezoneAwareIso('2027-10-05', '16:45')
+  const mapped = mapEventToForm({
+    name: 'Autumn Summit',
+    description: 'Full summit',
+    category: 'Conference',
+    start_at: startIso,
+    end_at: endIso,
+    venue: 'Main Hall',
+    mode: 'offline',
+    organizer_name: 'Host Org',
+    contact_email: 'host@example.com',
+    contact_phone: '9876543210',
+    banner_url: null,
+    logo_url: 'https://example.com/logo.png',
+  })
+
+  assert.equal(mapped.startDate, '2027-10-05')
+  assert.equal(mapped.startTime, '11:15')
+  assert.equal(mapped.endTime, '16:45')
+  assert.equal(mapped.banner_url, '')
+  assert.equal(mapped.logo_url, 'https://example.com/logo.png')
+
+  const clearedDate = clearEventFieldError(
+    { startDate: 'err1', endDate: 'err2', venue: 'err3' },
+    'endTime',
+  )
+  assert.deepEqual(clearedDate, { venue: 'err3' })
 })

@@ -1,5 +1,79 @@
 import { validateEmail, validatePhone } from './authValidation.js'
 
+export const EMPTY_EVENT_FORM = {
+  name: '',
+  description: '',
+  category: '',
+  startDate: '',
+  startTime: '',
+  endDate: '',
+  endTime: '',
+  venue: '',
+  mode: 'offline',
+  organizer_name: '',
+  contact_email: '',
+  contact_phone: '',
+  banner_url: '',
+  logo_url: '',
+}
+
+export function mapEventToForm(event) {
+  const startParts = splitIsoToLocalDateAndTime(event?.start_at)
+  const endParts = splitIsoToLocalDateAndTime(event?.end_at)
+  return {
+    name: event?.name ?? '',
+    description: event?.description ?? '',
+    category: event?.category ?? '',
+    startDate: startParts.date,
+    startTime: startParts.time,
+    endDate: endParts.date,
+    endTime: endParts.time,
+    venue: event?.venue ?? '',
+    mode: event?.mode ?? 'offline',
+    organizer_name: event?.organizer_name ?? '',
+    contact_email: event?.contact_email ?? '',
+    contact_phone: event?.contact_phone ?? '',
+    banner_url: event?.banner_url ?? '',
+    logo_url: event?.logo_url ?? '',
+  }
+}
+
+export function clearEventFieldError(prevErrors, field) {
+  const isDateField = ['startDate', 'startTime', 'endDate', 'endTime'].includes(
+    field,
+  )
+  if (
+    !prevErrors[field] &&
+    (!isDateField ||
+      (!prevErrors.startDate &&
+        !prevErrors.endDate &&
+        !prevErrors.startTime &&
+        !prevErrors.endTime))
+  ) {
+    return prevErrors
+  }
+  const next = { ...prevErrors }
+  delete next[field]
+  if (isDateField) {
+    delete next.startDate
+    delete next.endDate
+    delete next.startTime
+    delete next.endTime
+  }
+  return next
+}
+
+export function mapBackendEventFieldErrors(rawErrors) {
+  const mapped = { ...rawErrors }
+  if (rawErrors?.start_at && !mapped.startDate) {
+    mapped.startDate = rawErrors.start_at
+  }
+  if (rawErrors?.end_at && !mapped.endDate) {
+    mapped.endDate = rawErrors.end_at
+  }
+  return mapped
+}
+
 export const EVENT_MODES = [
   { value: 'offline', label: 'Offline (In-Person)' },
   { value: 'online', label: 'Online (Virtual)' },
