@@ -115,6 +115,7 @@ Copy the example files and replace placeholders locally. Do not commit `.env` fi
 | Variable | Purpose |
 | --- | --- |
 | `DATABASE_URL` | SQLAlchemy PostgreSQL URL, for example `postgresql+psycopg://USER:PASSWORD@HOST:PORT/DATABASE`. |
+| `TEST_DATABASE_URL` | Separate PostgreSQL database for backend integration tests. Its database name must contain `test` or `qa` and must differ from `DATABASE_URL`. |
 | `JWT_SECRET` | Private signing secret; must be at least 32 characters. |
 | `JWT_ALGORITHM` | JWT signing algorithm. The backend currently allows `HS256`. |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Positive access-token lifetime in minutes (default: 30). |
@@ -140,11 +141,18 @@ Passwords are hashed with Argon2. Organizer endpoints use JWT bearer authenticat
 
 ## Checks
 
-Run backend tests from `backend` after configuring a dedicated test PostgreSQL database in `.env` (the integration tests write test records):
+Run backend tests from `backend` after setting `TEST_DATABASE_URL` to a dedicated PostgreSQL database in `.env` or the current PowerShell environment. The test suite refuses to fall back to `DATABASE_URL`, requires a database name containing `test` or `qa`, and rejects a database matching `DATABASE_URL`.
 
 ```powershell
-python -m unittest discover -s tests
+# Set this to the dedicated test database, never to DATABASE_URL.
+$env:TEST_DATABASE_URL = "postgresql+psycopg://USER:PASSWORD@localhost:5432/event_platform_test"
+$env:DATABASE_URL = $env:TEST_DATABASE_URL
+alembic upgrade head
+Remove-Item Env:DATABASE_URL
+python -m unittest discover -s tests -v
 ```
+
+The test database must exist before applying migrations. Do not point `TEST_DATABASE_URL` at a production or development database.
 
 Run frontend lint/build from `frontend`:
 
