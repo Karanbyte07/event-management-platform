@@ -7,6 +7,10 @@ import uuid
 import anyio
 from sqlalchemy.orm import Session
 
+from test_db_config import configure_test_database
+
+configure_test_database()
+
 from app.core.security import create_access_token, hash_password
 from app.db.session import engine, get_db
 from app.main import app
@@ -177,7 +181,36 @@ class TestLandingPageBuilderAPI(unittest.TestCase):
         self.assertEqual(page["template_name"], "default")
         self.assertEqual(page["page_title"], self.event_a1.name)
         self.assertEqual(page["theme_json"]["font_family"], "Inter")
-        self.assertEqual(page["sections"], [])
+        self.assertEqual(
+            [section["section_type"] for section in page["sections"]],
+            ["about", "schedule", "speakers", "sponsors", "venue", "faqs", "contact"],
+        )
+        self.assertEqual(
+            [section["sort_order"] for section in page["sections"]],
+            list(range(7)),
+        )
+        self.assertEqual(
+            page["sections"][0]["content_json"]["summary"],
+            self.event_a1.description,
+        )
+        self.assertTrue(page["sections"][1]["content_json"]["items"][0]["time"])
+        self.assertEqual(
+            page["sections"][2]["content_json"]["items"][0]["name"],
+            "Speaker to be announced",
+        )
+        self.assertIn(
+            "coming soon",
+            page["sections"][3]["content_json"]["items"][0]["name"],
+        )
+        self.assertEqual(
+            page["sections"][4]["content_json"]["venue_name"],
+            self.event_a1.venue,
+        )
+        self.assertTrue(page["sections"][5]["content_json"]["items"][0]["question"])
+        self.assertEqual(
+            page["sections"][6]["content_json"]["email"],
+            self.event_a1.contact_email,
+        )
 
         # 2. Duplicate initialization returns 409
         dup_resp = self._init_page(self.event_a1.id, self.org_a.id, {})
@@ -191,6 +224,7 @@ class TestLandingPageBuilderAPI(unittest.TestCase):
         )
         self.assertEqual(get_resp.status_code, 200)
         self.assertEqual(get_resp.json()["id"], page["id"])
+        self.assertEqual(get_resp.json()["sections"], page["sections"])
 
         # 4. Partial update of theme & metadata
         patch_resp = _asgi_request(
@@ -215,6 +249,39 @@ class TestLandingPageBuilderAPI(unittest.TestCase):
         self.assertEqual(updated["theme_json"]["background_color"], "#FFFFFF")
         self.assertEqual(updated["theme_json"]["text_color"], "#111827")
 
+        about_id = page["sections"][0]["id"]
+        edit_section = _asgi_request(
+            "PATCH",
+            f"/api/events/{self.event_a1.id}/landing-page/sections/{about_id}",
+            json_body={
+                "title": "Customized About",
+                "content_json": {"summary": "Saved organizer copy."},
+            },
+            headers=self._auth_header(self.org_a.id),
+        )
+        self.assertEqual(edit_section.status_code, 200)
+        persisted = _asgi_request(
+            "GET",
+            f"/api/events/{self.event_a1.id}/landing-page",
+            headers=self._auth_header(self.org_a.id),
+        ).json()
+        self.assertEqual(persisted["sections"][0]["title"], "Customized About")
+        self.assertEqual(
+            persisted["sections"][0]["content_json"]["summary"],
+            "Saved organizer copy.",
+        )
+
+        # A repeated initialize request cannot overwrite customized page data.
+        duplicate = self._init_page(self.event_a1.id, self.org_a.id, {})
+        self.assertEqual(duplicate.status_code, 409)
+        unchanged = _asgi_request(
+            "GET",
+            f"/api/events/{self.event_a1.id}/landing-page",
+            headers=self._auth_header(self.org_a.id),
+        ).json()
+        self.assertEqual(unchanged["sections"][0]["title"], "Customized About")
+        self.assertEqual(unchanged["page_title"], "Custom Summit Title")
+
         # Invalid color & invalid font rejected with 422
         bad_theme = _asgi_request(
             "PATCH",
@@ -233,9 +300,16 @@ class TestLandingPageBuilderAPI(unittest.TestCase):
         self.assertEqual(bad_font.status_code, 422)
 
     def test_sections_crud_all_types_reorder_and_validation(self) -> None:
-        self.assertEqual(
-            self._init_page(self.event_a1.id, self.org_a.id, {}).status_code, 201
-        )
+        initialized = self._init_page(self.event_a1.id, self.org_a.id, {})
+        self.assertEqual(initialized.status_code, 201)
+        # Remove starter sections so this test can assert CRUD operations on its own set.
+        for section in initialized.json()["sections"]:
+            removed = _asgi_request(
+                "DELETE",
+                f"/api/events/{self.event_a1.id}/landing-page/sections/{section['id']}",
+                headers=self._auth_header(self.org_a.id),
+            )
+            self.assertEqual(removed.status_code, 200)
 
         # 5. Add all 7 supported section types (including banner/image URLs)
         sections_to_add = [

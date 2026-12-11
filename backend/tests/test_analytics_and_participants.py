@@ -11,6 +11,10 @@ import anyio
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from test_db_config import configure_test_database
+
+configure_test_database()
+
 from app.core.security import create_access_token, hash_password
 from app.db.session import engine, get_db
 from app.main import app

@@ -10,16 +10,8 @@ import {
 } from 'lucide-react'
 import { formatDateTime } from '../../utils/dateFormat'
 import { getPublicUnavailableInfo } from '../../utils/publicRegistrationHelpers'
-
-function isSafeHttpUrl(url) {
-  if (!url) return false
-  try {
-    const parsed = new URL(String(url).trim())
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:'
-  } catch {
-    return false
-  }
-}
+import { MediaImage } from '../common/MediaImage'
+import { resolveImageUrl } from '../../services/mediaService'
 
 export function PublicEventHero({
   event,
@@ -32,11 +24,11 @@ export function PublicEventHero({
 
   const showBanner =
     event?.banner_url &&
-    isSafeHttpUrl(event.banner_url) &&
+    resolveImageUrl(event.banner_url) &&
     bannerFailed !== event.banner_url
   const showLogo =
     event?.logo_url &&
-    isSafeHttpUrl(event.logo_url) &&
+    resolveImageUrl(event.logo_url) &&
     logoFailed !== event.logo_url
 
   const canRegister = Boolean(registrationStatus?.can_register)
@@ -48,7 +40,7 @@ export function PublicEventHero({
     <section className="overflow-hidden rounded-2xl border border-slate-200/50 shadow-sm">
       {showBanner ? (
         <div className="h-52 w-full bg-slate-900 sm:h-72">
-          <img
+          <MediaImage
             src={event.banner_url}
             alt={`${event.name} banner`}
             onError={() => setBannerFailed(event.banner_url)}
@@ -68,7 +60,7 @@ export function PublicEventHero({
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-start gap-4">
             {showLogo && (
-              <img
+              <MediaImage
                 src={event.logo_url}
                 alt={`${event.name} logo`}
                 onError={() => setLogoFailed(event.logo_url)}

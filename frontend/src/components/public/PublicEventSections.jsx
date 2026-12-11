@@ -8,6 +8,8 @@ import {
   Phone,
   User,
 } from 'lucide-react'
+import { MediaImage } from '../common/MediaImage'
+import { resolveImageUrl } from '../../services/mediaService'
 
 function isSafeHttpUrl(url) {
   if (!url) return false
@@ -21,9 +23,9 @@ function isSafeHttpUrl(url) {
 
 function SpeakerAvatar({ src, name, primaryColor }) {
   const [failedSrc, setFailedSrc] = useState('')
-  if (src && isSafeHttpUrl(src) && failedSrc !== src) {
+  if (src && resolveImageUrl(src) && failedSrc !== src) {
     return (
-      <img
+      <MediaImage
         src={src}
         alt={name}
         onError={() => setFailedSrc(src)}
@@ -183,13 +185,14 @@ function renderSectionBody(section, primaryColor) {
                   </a>
                 )}
               </div>
-              {sponsor.logo_url && isSafeHttpUrl(sponsor.logo_url) && (
-                <img
+              {sponsor.logo_url && resolveImageUrl(sponsor.logo_url) && (
+                <MediaImage
                   src={sponsor.logo_url}
                   alt={sponsor.name || 'Sponsor logo'}
                   className="h-12 max-w-24 shrink-0 rounded bg-white p-1 object-contain"
                 />
               )}
+
             </div>
           ))}
         </div>
@@ -295,6 +298,22 @@ function renderSectionBody(section, primaryColor) {
           )}
         </div>
       )
+
+    case 'image':
+      return content.image_url ? (
+        <figure className="space-y-3">
+          <MediaImage
+            src={content.image_url}
+            alt={content.caption || section.title || 'Event image'}
+            className="max-h-[32rem] w-full rounded-xl object-cover"
+          />
+          {content.caption && (
+            <figcaption className="text-sm opacity-80">
+              {content.caption}
+            </figcaption>
+          )}
+        </figure>
+      ) : null
 
     default:
       return null

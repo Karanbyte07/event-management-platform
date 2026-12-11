@@ -51,3 +51,18 @@ def get_current_organization(
         raise _unauthorized_error()
 
     return organization
+
+
+def get_optional_current_organization(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> Organization | None:
+    """Return the authenticated organization when a valid bearer token is present."""
+    if credentials is None:
+        return None
+    try:
+        return get_current_organization(credentials=credentials, db=db)
+    except HTTPException as exc:
+        if exc.status_code == status.HTTP_401_UNAUTHORIZED:
+            return None
+        raise

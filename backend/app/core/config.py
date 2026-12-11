@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: SecretStr | None = None
     SMTP_FROM_EMAIL: str | None = None
     SMTP_USE_TLS: bool = True
+    MEDIA_DIRECTORY: Path = Path("media")
+    MEDIA_MAX_UPLOAD_BYTES: int = Field(default=5 * 1024 * 1024, gt=0)
+    MEDIA_MAX_IMAGE_PIXELS: int = Field(default=20_000_000, gt=0)
 
     model_config = SettingsConfigDict(
         env_file=ENV_FILE,
@@ -54,6 +57,13 @@ class Settings(BaseSettings):
             for origin in raw.split(",")
             if origin.strip()
         ]
+
+    @property
+    def media_directory(self) -> Path:
+        """Resolve relative media storage paths from the backend directory."""
+        if self.MEDIA_DIRECTORY.is_absolute():
+            return self.MEDIA_DIRECTORY
+        return ENV_FILE.parent / self.MEDIA_DIRECTORY
 
 
 settings = Settings()

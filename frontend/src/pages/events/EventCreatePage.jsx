@@ -33,7 +33,8 @@ import {
   extractApiErrorMessage,
   extractFieldErrors,
 } from '../../services/api'
-import { createEvent } from '../../services/eventService'
+import { createEvent, updateEvent } from '../../services/eventService'
+import { uploadMedia } from '../../services/mediaService'
 import { formatDateTime } from '../../utils/dateFormat'
 import {
   EMPTY_EVENT_FORM,
@@ -69,6 +70,12 @@ export function EventCreatePage() {
   const [fieldErrors, setFieldErrors] = useState({})
   const [apiError, setApiError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [bannerFile, setBannerFile] = useState(null)
+  const [logoFile, setLogoFile] = useState(null)
+  const [bannerPreviewUrl, setBannerPreviewUrl] = useState('')
+  const [logoPreviewUrl, setLogoPreviewUrl] = useState('')
+  const [createdEvent, setCreatedEvent] = useState(null)
+  const [uploadProgress, setUploadProgress] = useState(null)
 
   const handleFieldChange = (field, value) => {
     setForm((prev) => ({
@@ -126,13 +133,50 @@ export function EventCreatePage() {
     setIsSubmitting(true)
 
     const payload = buildEventCreatePayload(form)
+    let savedEvent = createdEvent
     try {
-      const created = await createEvent(payload)
-      navigate(`/events/${created.id}`, {
+      if (savedEvent) {
+        savedEvent = await updateEvent(savedEvent.id, payload)
+      } else {
+        savedEvent = await createEvent(payload)
+        setCreatedEvent(savedEvent)
+      }
+
+      if (bannerFile) {
+        setUploadProgress({ label: 'Event banner', percent: 0 })
+        const uploaded = await uploadMedia({
+          file: bannerFile,
+          purpose: 'event_banner',
+          eventId: savedEvent.id,
+          onProgress: (percent) =>
+            setUploadProgress({ label: 'Event banner', percent }),
+        })
+        handleFieldChange('banner_url', uploaded.url)
+        URL.revokeObjectURL(bannerPreviewUrl)
+        setBannerFile(null)
+        setBannerPreviewUrl('')
+      }
+      if (logoFile) {
+        setUploadProgress({ label: 'Event logo', percent: 0 })
+        const uploaded = await uploadMedia({
+          file: logoFile,
+          purpose: 'event_logo',
+          eventId: savedEvent.id,
+          onProgress: (percent) =>
+            setUploadProgress({ label: 'Event logo', percent }),
+        })
+        handleFieldChange('logo_url', uploaded.url)
+        URL.revokeObjectURL(logoPreviewUrl)
+        setLogoFile(null)
+        setLogoPreviewUrl('')
+      }
+
+      navigate(`/events/${savedEvent.id}`, {
         replace: true,
         state: { notice: 'Draft event created successfully.' },
       })
     } catch (error) {
+      const errorMessage = extractApiErrorMessage(error)
       if (axios.isAxiosError(error) && error.response?.status === 422) {
         const backendFields = mapBackendEventFieldErrors(
           extractFieldErrors(error),
@@ -142,8 +186,13 @@ export function EventCreatePage() {
           setStep(resolveFirstErrorStep(backendFields))
         }
       }
-      setApiError(extractApiErrorMessage(error))
+      setApiError(
+        savedEvent
+          ? `The draft was saved, but an image could not be uploaded: ${errorMessage}`
+          : errorMessage,
+      )
     } finally {
+      setUploadProgress(null)
       setIsSubmitting(false)
     }
   }
@@ -246,6 +295,11 @@ export function EventCreatePage() {
           )}
 
           <form onSubmit={handleSubmit} noValidate className="space-y-6">
+            {uploadProgress && (
+              <p role="status" className="text-sm text-indigo-700">
+                Uploading {uploadProgress.label}: {uploadProgress.percent}%
+              </p>
+            )}
             {step === 1 && (
               <BasicInfoFields
                 form={form}
@@ -283,6 +337,22 @@ export function EventCreatePage() {
                 <EventMediaFields
                   form={form}
                   fieldErrors={fieldErrors}
+                  bannerFile={bannerFile}
+                  logoFile={logoFile}
+                  onMediaFileChange={(mediaType, file) => {
+                    if (mediaType === 'banner') {
+                      if (bannerPreviewUrl) URL.revokeObjectURL(bannerPreviewUrl)
+                      setBannerFile(file)
+                      setBannerPreviewUrl(URL.createObjectURL(file))
+                    }
+                    if (mediaType === 'logo') {
+                      if (logoPreviewUrl) URL.revokeObjectURL(logoPreviewUrl)
+                      setLogoFile(file)
+                      setLogoPreviewUrl(URL.createObjectURL(file))
+                    }
+                  }}
+                  bannerPreviewUrl={bannerPreviewUrl}
+                  logoPreviewUrl={logoPreviewUrl}
                   disabled={isSubmitting}
                   onFieldChange={handleFieldChange}
                 />
@@ -472,7 +542,9 @@ export function EventCreatePage() {
                           className="h-4 w-4 animate-spin"
                           aria-hidden="true"
                         />
-                        Saving Draft...
+                        {uploadProgress
+                          ? `Uploading ${uploadProgress.percent}%...`
+                          : 'Saving Draft...'}
                       </>
                     ) : (
                       <>

@@ -3,6 +3,7 @@ import { Button } from '../ui/Button'
 import { Input } from '../ui/Input'
 import { Badge } from '../ui/Badge'
 import { getSectionTypeMeta } from '../../utils/landingPageHelpers'
+import { ImageUploadField } from '../common/ImageUploadField'
 
 function TextareaField({ id, label, value, placeholder, rows = 3, onChange }) {
   return (
@@ -163,6 +164,7 @@ function ArrayCardListEditor({
 export function SectionEditor({
   section,
   sectionError,
+  eventId,
   onChangeSection,
   onDeleteSection,
 }) {
@@ -323,10 +325,17 @@ export function SectionEditor({
                   onChange={(e) => updateArrayItem(idx, 'role', e.target.value)}
                 />
               </div>
+              <ImageUploadField
+                label="Speaker image"
+                value={item.photo_url || ''}
+                purpose="landing_image"
+                eventId={eventId}
+                onChange={(value) => updateArrayItem(idx, 'photo_url', value)}
+              />
               <Input
-                id={`speaker-photo-${idx}`}
-                label="Image URL"
-                type="url"
+                id={`speaker-photo-url-${idx}`}
+                label="Or use an image URL"
+                type="text"
                 value={item.photo_url || ''}
                 placeholder="https://example.com/speaker.jpg"
                 onChange={(e) =>
@@ -365,10 +374,17 @@ export function SectionEditor({
                 onChange={(e) => updateArrayItem(idx, 'name', e.target.value)}
               />
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <ImageUploadField
+                  label="Sponsor logo"
+                  value={item.logo_url || ''}
+                  purpose="landing_image"
+                  eventId={eventId}
+                  onChange={(value) => updateArrayItem(idx, 'logo_url', value)}
+                />
                 <Input
-                  id={`sponsor-logo-${idx}`}
-                  label="Sponsor Logo URL"
-                  type="url"
+                  id={`sponsor-logo-url-${idx}`}
+                  label="Or use a logo URL"
+                  type="text"
                   value={item.logo_url || ''}
                   placeholder="https://example.com/logo.png"
                   onChange={(e) =>
@@ -504,6 +520,36 @@ export function SectionEditor({
             onChange={(val) =>
               updateContent({ ...content, additional_info: val })
             }
+          />
+        </div>
+      )}
+
+      {section.section_type === 'image' && (
+        <div className="space-y-4">
+          <ImageUploadField
+            label="Custom image or banner"
+            value={content.image_url || ''}
+            purpose="landing_image"
+            eventId={eventId}
+            onChange={(value) => updateContent({ ...content, image_url: value })}
+          />
+          <Input
+            id="image-url"
+            label="Or use an image URL"
+            type="text"
+            value={content.image_url || ''}
+            placeholder="https://example.com/event-image.jpg"
+            onChange={(e) =>
+              updateContent({ ...content, image_url: e.target.value })
+            }
+          />
+          <TextareaField
+            id="image-caption"
+            label="Caption"
+            rows={2}
+            value={content.caption || ''}
+            placeholder="Add a short caption for this image..."
+            onChange={(value) => updateContent({ ...content, caption: value })}
           />
         </div>
       )}

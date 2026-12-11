@@ -21,6 +21,99 @@ from app.schemas.landing_page import (
 from app.services.event_service import get_organization_event
 
 
+def _default_template_sections(event: Event) -> list[LandingSection]:
+    """Build editable starter sections from the event's saved information."""
+    starts_at = event.start_at.strftime("%b %d, %I:%M %p")
+    ends_at = event.end_at.strftime("%b %d, %I:%M %p")
+    return [
+        LandingSection(
+            section_type="about",
+            title="About the Event",
+            content_json={"summary": event.description, "highlights": []},
+            sort_order=0,
+            is_visible=True,
+        ),
+        LandingSection(
+            section_type="schedule",
+            title="Event Schedule",
+            content_json={
+                "items": [
+                    {"time": starts_at, "title": "Event begins", "description": ""},
+                    {"time": ends_at, "title": "Event concludes", "description": ""},
+                ]
+            },
+            sort_order=1,
+            is_visible=True,
+        ),
+        LandingSection(
+            section_type="speakers",
+            title="Speakers",
+            content_json={
+                "items": [
+                    {
+                        "name": "Speaker to be announced",
+                        "role": "",
+                        "bio": "Speaker details will be shared soon.",
+                        "photo_url": "",
+                    }
+                ]
+            },
+            sort_order=2,
+            is_visible=True,
+        ),
+        LandingSection(
+            section_type="sponsors",
+            title="Sponsors",
+            content_json={
+                "items": [{"name": "Sponsor announcements coming soon."}]
+            },
+            sort_order=3,
+            is_visible=True,
+        ),
+        LandingSection(
+            section_type="venue",
+            title="Venue",
+            content_json={
+                "venue_name": event.venue,
+                "address": event.venue,
+                "details": f"Event mode: {event.mode}.",
+                "map_url": "",
+            },
+            sort_order=4,
+            is_visible=True,
+        ),
+        LandingSection(
+            section_type="faqs",
+            title="Frequently Asked Questions",
+            content_json={
+                "items": [
+                    {
+                        "question": "How do I register?",
+                        "answer": (
+                            "Use the registration form on this page. "
+                            "Registration depends on ticket availability."
+                        ),
+                    }
+                ]
+            },
+            sort_order=5,
+            is_visible=True,
+        ),
+        LandingSection(
+            section_type="contact",
+            title="Contact the Organizers",
+            content_json={
+                "heading": "Questions about this event?",
+                "email": event.contact_email,
+                "phone": event.contact_phone,
+                "additional_info": "",
+            },
+            sort_order=6,
+            is_visible=True,
+        ),
+    ]
+
+
 def _get_page_for_event(db: Session, event_id: int) -> LandingPage:
     page = db.scalar(
         select(LandingPage)
@@ -91,6 +184,7 @@ def create_landing_page(
         tagline=payload.tagline,
         theme_json=payload.theme_json.model_dump(),
     )
+    page.sections = _default_template_sections(event)
     db.add(page)
     try:
         db.commit()

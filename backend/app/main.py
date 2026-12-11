@@ -12,6 +12,7 @@ from app.routers import (
     event_analytics_router,
     events_router,
     landing_pages_router,
+    media_router,
     public_router,
     registration_forms_router,
     registrations_router,
@@ -39,6 +40,7 @@ app.include_router(registration_forms_router)
 app.include_router(registrations_router)
 app.include_router(tickets_router)
 app.include_router(public_router)
+app.include_router(media_router)
 
 
 @app.get("/")

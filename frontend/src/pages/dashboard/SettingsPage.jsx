@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { Building2, CalendarDays, Mail, Phone } from 'lucide-react'
 import { PageHeader } from '../../components/common/PageHeader'
+import { ImageUploadField } from '../../components/common/ImageUploadField'
 import {
   Card,
   CardContent,
@@ -29,7 +31,9 @@ function ProfileField({ icon: Icon, label, value }) {
 }
 
 export function SettingsPage() {
-  const { organization } = useAuth()
+  const { organization, refreshOrganization } = useAuth()
+  const [uploadedLogoUrl, setUploadedLogoUrl] = useState(null)
+  const logoUrl = uploadedLogoUrl ?? organization?.logo_url ?? ''
 
   return (
     <div className="space-y-6">
@@ -89,15 +93,17 @@ export function SettingsPage() {
                   />
                 </div>
               )}
-              {organization.logo_url && (
-                <div className="sm:col-span-2">
-                  <ProfileField
-                    icon={Building2}
-                    label="Logo URL"
-                    value={organization.logo_url}
-                  />
-                </div>
-              )}
+              <div className="sm:col-span-2">
+                <ImageUploadField
+                  label="Organization logo"
+                  value={logoUrl}
+                  purpose="organization_logo"
+                  onChange={(value) => {
+                    setUploadedLogoUrl(value)
+                    refreshOrganization()
+                  }}
+                />
+              </div>
             </dl>
           ) : (
             <p role="status" className="text-sm text-slate-600">
@@ -105,7 +111,7 @@ export function SettingsPage() {
             </p>
           )}
           <p className="mt-6 border-t border-slate-100 pt-4 text-sm text-slate-500">
-            Profile editing is not currently supported by the organization API.
+            Uploading a logo updates your organization profile immediately.
           </p>
         </CardContent>
       </Card>

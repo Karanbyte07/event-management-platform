@@ -412,6 +412,7 @@ function EventEditForm({ eventId }) {
             <EventMediaFields
               form={form}
               fieldErrors={fieldErrors}
+              eventId={initialEvent.id}
               disabled={isSubmitting}
               onFieldChange={handleFieldChange}
             />

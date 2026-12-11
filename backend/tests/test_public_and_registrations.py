@@ -12,6 +12,10 @@ from pydantic import SecretStr
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from test_db_config import configure_test_database
+
+configure_test_database()
+
 from app.core.security import create_access_token, hash_password
 from app.db.session import SessionLocal, engine, get_db
 from app.main import app
@@ -445,6 +449,71 @@ class TestPublishPublicAndRegistrationAPI(unittest.TestCase):
             1,
         )
 
+    def test_default_template_content_is_published_in_saved_order(self) -> None:
+        headers = self._auth_header(self.org_a.id)
+        event, _, _ = self._setup_publishable_event(self.org_a.id)
+
+        self.db.delete(event.landing_page)
+        self.db.commit()
+
+        initialized = _asgi_request(
+            "POST",
+            f"/api/events/{event.id}/landing-page",
+            json_body={},
+            headers=headers,
+        )
+        self.assertEqual(initialized.status_code, 201)
+        sections = initialized.json()["sections"]
+        self.assertEqual(
+            [section["section_type"] for section in sections],
+            ["about", "schedule", "speakers", "sponsors", "venue", "faqs", "contact"],
+        )
+
+        edited_about = _asgi_request(
+            "PATCH",
+            f"/api/events/{event.id}/landing-page/sections/{sections[0]['id']}",
+            json_body={
+                "title": "Public Event Overview",
+                "content_json": {"summary": "Persisted public event description."},
+            },
+            headers=headers,
+        )
+        self.assertEqual(edited_about.status_code, 200)
+
+        ordered_ids = [section["id"] for section in reversed(sections)]
+        expected_public_order = [
+            section["section_type"] for section in reversed(sections)
+        ]
+        reordered = _asgi_request(
+            "PUT",
+            f"/api/events/{event.id}/landing-page/sections/reorder",
+            json_body={"section_ids": ordered_ids},
+            headers=headers,
+        )
+        self.assertEqual(reordered.status_code, 200)
+
+        published = _asgi_request(
+            "POST", f"/api/events/{event.id}/publish", headers=headers
+        )
+        self.assertEqual(published.status_code, 200)
+        public_page = _asgi_request(
+            "GET", f"/api/public/events/{event.slug}"
+        )
+        self.assertEqual(public_page.status_code, 200)
+        public_sections = public_page.json()["landing_page"]["sections"]
+        self.assertEqual(
+            [section["section_type"] for section in public_sections],
+            expected_public_order,
+        )
+        self.assertEqual(
+            public_sections[-1]["title"],
+            "Public Event Overview",
+        )
+        self.assertEqual(
+            public_sections[-1]["content_json"]["summary"],
+            "Persisted public event description.",
+        )
+
     # --- REGISTRATION VALIDATION, WINDOWS & CAPACITY TESTS (16 - 36, 40 - 42) ---
 
     def test_registration_validation_storage_capacity_and_email_handling(self) -> None:
@@ -495,6 +564,7 @@ class TestPublishPublicAndRegistrationAPI(unittest.TestCase):
             self.assertEqual(c1["ticket_category_name"], active_ticket.name)
             self.assertEqual(c1["participant_name"], "Aarav Sharma")
             self.assertEqual(c1["participant_email"], "aarav@example.com")
+            email_registration_id = email_spy.call_args.kwargs["registration_id"]
             self.assertEqual(email_spy.call_count, 1)
 
         # Verify Registration + RegistrationAnswer rows (no duplicate standard keys!)
@@ -502,6 +572,7 @@ class TestPublishPublicAndRegistrationAPI(unittest.TestCase):
             select(Registration).where(Registration.registration_code == c1["registration_code"])
         )
         self.assertIsNotNone(reg_row)
+        self.assertEqual(email_registration_id, reg_row.id)
         self.assertEqual(reg_row.full_name, "Aarav Sharma")
         self.assertEqual(reg_row.email, "aarav@example.com")
         self.assertEqual(reg_row.phone, "9876543210")
@@ -527,7 +598,10 @@ class TestPublishPublicAndRegistrationAPI(unittest.TestCase):
             patch("app.services.email_service.settings.SMTP_FROM_EMAIL", "noreply@example.com"),
             patch("app.services.email_service.settings.SMTP_USERNAME", "user"),
             patch("app.services.email_service.settings.SMTP_PASSWORD", SecretStr("supersecret")),
-            patch("app.services.email_service.smtplib.SMTP", side_effect=OSError("SMTP unreachable")),
+            patch(
+                "app.services.email_service.smtplib.SMTP",
+                side_effect=OSError("SMTP unreachable"),
+            ) as smtp_spy,
         ):
             r2 = _asgi_request(
                 "POST",
@@ -545,6 +619,24 @@ class TestPublishPublicAndRegistrationAPI(unittest.TestCase):
             c2 = r2.json()
             # 20. Unique registration code
             self.assertNotEqual(c1["registration_code"], c2["registration_code"])
+            smtp_spy.assert_called_once()
+
+        # A failed notification leaves exactly one committed registration for this request.
+        self.assertEqual(
+            self.db.scalar(
+                select(func.count(Registration.id)).where(
+                    Registration.event_id == event.id
+                )
+            ),
+            2,
+        )
+        self.assertIsNotNone(
+            self.db.scalar(
+                select(Registration.id).where(
+                    Registration.registration_code == c2["registration_code"]
+                )
+            )
+        )
 
         # 34. Category now sold out (2/2) -> rejects 3rd registration with 409 & does NOT call email
         with patch("app.routers.public.send_registration_confirmation_email") as email_spy:

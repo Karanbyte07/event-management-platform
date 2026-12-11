@@ -178,6 +178,9 @@ export function validateOptionalHttpUrl(value, label) {
   if (trimmed.length > 500) {
     return `${label} must be 500 characters or fewer.`
   }
+  if (/^\/api\/media\/[0-9a-f-]{36}$/i.test(trimmed)) {
+    return ''
+  }
   try {
     const parsed = new URL(trimmed)
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
