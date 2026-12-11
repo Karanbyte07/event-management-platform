@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import {
-  Bell,
   ChevronDown,
   ChevronRight,
   LogOut,
@@ -70,6 +69,16 @@ function resolveHeaderMeta(pathname, eventId) {
         { label: 'Events', to: '/events' },
         { label: `Event #${eventId}`, to: `/events/${eventId}` },
         { label: 'Participants' },
+      ],
+    }
+  }
+  if (eventId && pathname.endsWith('/analytics')) {
+    return {
+      title: 'Event Analytics',
+      breadcrumbs: [
+        { label: 'Events', to: '/events' },
+        { label: `Event #${eventId}`, to: `/events/${eventId}` },
+        { label: 'Analytics' },
       ],
     }
   }
@@ -166,15 +175,6 @@ export function Topbar({ organization, onOpenMobile, onLogout }) {
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3">
-        <button
-          type="button"
-          aria-label="Notifications"
-          title="Notifications"
-          className="relative rounded-lg border border-slate-200 bg-white p-2 text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
-        >
-          <Bell className="h-4 w-4" />
-        </button>
-
         <div className="relative">
           <button
             type="button"
