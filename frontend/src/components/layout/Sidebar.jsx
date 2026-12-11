@@ -73,9 +73,11 @@ export function Sidebar({
     {
       key: 'analytics',
       label: 'Analytics',
-      to: eventId ? `/events/${eventId}` : '/analytics',
+      to: eventId ? `/events/${eventId}/analytics` : '/analytics',
       icon: BarChart3,
-      isActive: location.pathname === '/analytics',
+      isActive:
+        location.pathname === '/analytics' ||
+        location.pathname.endsWith('/analytics'),
     },
     {
       key: 'settings',

@@ -8,6 +8,7 @@ import { SettingsPage } from '../pages/dashboard/SettingsPage'
 import { EventCreatePage } from '../pages/events/EventCreatePage'
 import { EventDetailPage } from '../pages/events/EventDetailPage'
 import { EventEditPage } from '../pages/events/EventEditPage'
+import { EventAnalyticsPage } from '../pages/events/EventAnalyticsPage'
 import { EventsListPage } from '../pages/events/EventsListPage'
 import { LandingPageBuilderPage } from '../pages/landing-page/LandingPageBuilderPage'
 import { ParticipantsPage } from '../pages/participants/ParticipantsPage'
@@ -38,6 +39,10 @@ export function AppRouter() {
           <Route path="/events" element={<EventsListPage />} />
           <Route path="/events/new" element={<EventCreatePage />} />
           <Route path="/events/:eventId" element={<EventDetailPage />} />
+          <Route
+            path="/events/:eventId/analytics"
+            element={<EventAnalyticsPage />}
+          />
           <Route path="/events/:eventId/edit" element={<EventEditPage />} />
           <Route
             path="/events/:eventId/landing-page"

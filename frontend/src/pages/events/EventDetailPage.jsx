@@ -3,6 +3,7 @@ import {
   AlertCircle,
   ArrowLeft,
   Ban,
+  BarChart3,
   CalendarDays,
   CheckCircle2,
   ClipboardList,
@@ -203,6 +204,12 @@ export function EventDetailPage() {
       description: 'Search, filter, inspect, and export registered attendees.',
       to: `/events/${eventId}/participants`,
       icon: Users,
+    },
+    {
+      title: 'Event Analytics',
+      description: 'Review registration totals and ticket capacity utilization.',
+      to: `/events/${eventId}/analytics`,
+      icon: BarChart3,
     },
   ]
 
