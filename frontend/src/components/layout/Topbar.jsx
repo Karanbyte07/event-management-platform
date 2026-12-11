@@ -73,6 +73,16 @@ function resolveHeaderMeta(pathname, eventId) {
       ],
     }
   }
+  if (eventId && pathname.endsWith('/edit')) {
+    return {
+      title: 'Edit Event',
+      breadcrumbs: [
+        { label: 'Events', to: '/events' },
+        { label: `Event #${eventId}`, to: `/events/${eventId}` },
+        { label: 'Edit Event' },
+      ],
+    }
+  }
   if (eventId) {
     return {
       title: `Event #${eventId}`,

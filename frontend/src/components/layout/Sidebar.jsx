@@ -40,7 +40,7 @@ export function Sidebar({
       isActive:
         location.pathname === '/events' ||
         location.pathname === '/events/new' ||
-        /^\/events\/\d+$/.test(location.pathname),
+        /^\/events\/\d+(?:\/edit)?$/.test(location.pathname),
     },
     {
       key: 'landing-pages',

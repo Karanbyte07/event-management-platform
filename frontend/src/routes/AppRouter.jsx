@@ -37,6 +37,7 @@ export function AppRouter() {
           <Route path="/events" element={<EventsListPage />} />
           <Route path="/events/new" element={<EventCreatePage />} />
           <Route path="/events/:eventId" element={<EventDetailPage />} />
+          <Route path="/events/:eventId/edit" element={<EventCreatePage />} />
           <Route
             path="/events/:eventId/landing-page"
             element={<LandingPageBuilderPage />}
