@@ -4,6 +4,11 @@ A full-stack event management platform that allows organizations to create and m
 
 The platform provides an organizer dashboard for managing events, tracking registrations, viewing analytics, and managing participant information.
 
+## Demo
+
+- **Live application:** [event-management-platform-three-pied.vercel.app](https://event-management-platform-three-pied.vercel.app/)
+- **Video walkthrough:** [Watch the project demo on YouTube](https://youtu.be/qufYiHWB7D8)
+
 ## Features
 
 ### 1. Organization Authentication
