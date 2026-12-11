@@ -11,19 +11,21 @@ An event management application for organizations to publish events, configure p
 - Public event pages and participant registration without requiring an account.
 - Organizer participant search, filters, pagination, participant details, and CSV export.
 - Event analytics for registration totals, ticket-category distribution, and capacity.
-- Participant confirmation email trigger with environment-configured SMTP delivery.
+- Participant confirmation email trigger with SMTP configuration support; trigger and failure handling are tested, but actual SMTP delivery has not been verified.
 - PNG, JPEG, and WebP uploads for organization logos, event banners/logos, and landing-page images.
 
 Analytics reflect the metrics supplied by the backend; the application does not currently provide registration time-series charts or a status-breakdown report.
 
 ## Technology
 
-- **Frontend:** React 19, Vite 8, React Router 7, Axios, Tailwind CSS 4, and lucide-react.
-- **Backend:** Python, FastAPI, Pydantic v2, SQLAlchemy 2, and Alembic.
-- **Database:** PostgreSQL, accessed with psycopg.
-- **Authentication:** JWT bearer tokens and Argon2 password hashing.
+- **Frontend:** React 19 and React DOM, Vite 8, React Router 7, Axios, Tailwind CSS 4, and lucide-react.
+- **Backend:** Python, FastAPI, Uvicorn, Pydantic v2 and pydantic-settings, SQLAlchemy 2, Alembic, and psycopg 3.
+- **Supporting backend packages:** Pillow and `python-multipart` for validated image uploads; `email-validator` and `python-dotenv` for validation and environment loading.
+- **Authentication and security:** PyJWT for JWT tokens and `pwdlib[argon2]` for password hashing.
+- **Database:** PostgreSQL.
+- **Testing:** Python `unittest`, Node's built-in test runner for frontend unit tests, and Playwright for browser end-to-end tests.
 
-React and Vite provide a responsive single-page interface and fast local development. FastAPI provides typed request validation, SQLAlchemy/Alembic handle relational persistence and versioned schema changes, and PostgreSQL supports transactional capacity enforcement and organization-scoped records.
+React's component model and React Router organize the browser interface and routes; Vite runs the frontend development server and builds production assets. Axios centralizes HTTP calls, Tailwind CSS supplies utility-based styling, and lucide-react provides icons. FastAPI defines the JSON API and request validation, while Pydantic validates API data. SQLAlchemy maps application records to PostgreSQL, Alembic applies versioned schema changes, and PostgreSQL provides relational constraints and transactions for registration capacity. Pillow validates decoded image content, `python-multipart` parses upload forms, PyJWT supports bearer authentication, and `pwdlib[argon2]` hashes passwords. The test tools match the project's existing backend, frontend, and real-browser test suites.
 
 ## Architecture
 
@@ -42,7 +44,8 @@ The React single-page application calls the FastAPI JSON API under `/api`. The f
 │   │   ├── models/              # Database entities and relationships
 │   │   ├── routers/             # FastAPI route handlers
 │   │   ├── schemas/             # Pydantic request/response contracts
-│   │   └── services/            # Business logic, including image validation/storage
+│   │   ├── services/            # Business logic, including image validation/storage
+│   │   └── utils/               # Shared backend utilities
 │   ├── tests/
 │   ├── .env.example
 │   └── requirements.txt
@@ -55,6 +58,8 @@ The React single-page application calls the FastAPI JSON API under `/api`. The f
 │   │   ├── routes/
 │   │   ├── services/            # API integration
 │   │   └── utils/
+│   ├── e2e/                     # Playwright test and isolated database runner
+│   ├── playwright.config.js
 │   ├── .env.example
 │   └── package.json
 ├── .gitignore
@@ -81,7 +86,7 @@ python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Edit `backend/.env` with the local database connection and a private JWT signing secret (at least 32 characters). Then, from the `backend` directory, apply migrations and start the API:
+Edit `.env` (that is `backend/.env` from the repository root) with the local database connection and a private JWT signing secret (at least 32 characters). Then, from the `backend` directory, apply migrations and start the API:
 
 ```powershell
 alembic upgrade head
@@ -89,6 +94,17 @@ python -m uvicorn app.main:app --reload
 ```
 
 For macOS/Linux, activate the environment with `source .venv/bin/activate` and copy the sample file with `cp .env.example .env`; the remaining commands are the same.
+
+## Database migrations
+
+With the backend virtual environment active and `backend/.env` configured, run migration commands from the `backend` directory:
+
+```powershell
+alembic upgrade head
+alembic current
+```
+
+`alembic upgrade head` applies all pending migrations to the database selected by `DATABASE_URL`; `alembic current` reports its current revision. Apply migrations before starting the API after a fresh setup or schema update.
 
 ## Frontend setup
 
@@ -107,8 +123,6 @@ The Vite development server prints the local URL when it starts. To create a pro
 npm run build
 ```
 
-The frontend also provides `npm run lint`.
-
 ## Environment variables
 
 Copy the example files and replace placeholders locally. Do not commit `.env` files.
@@ -118,7 +132,6 @@ Copy the example files and replace placeholders locally. Do not commit `.env` fi
 | Variable | Purpose |
 | --- | --- |
 | `DATABASE_URL` | SQLAlchemy PostgreSQL URL, for example `postgresql+psycopg://USER:PASSWORD@HOST:PORT/DATABASE`. |
-| `TEST_DATABASE_URL` | Separate PostgreSQL database for backend integration tests. Its database name must contain `test` or `qa` and must differ from `DATABASE_URL`. |
 | `JWT_SECRET` | Private signing secret; must be at least 32 characters. |
 | `JWT_ALGORITHM` | JWT signing algorithm. The backend currently allows `HS256`. |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Positive access-token lifetime in minutes (default: 30). |
@@ -129,7 +142,7 @@ Copy the example files and replace placeholders locally. Do not commit `.env` fi
 | `MEDIA_MAX_UPLOAD_BYTES` | Maximum upload size in bytes (default: `5242880`, 5 MiB). |
 | `MEDIA_MAX_IMAGE_PIXELS` | Maximum decoded image dimensions in pixels (default: `20000000`). |
 
-Leave SMTP values blank to disable delivery locally. For delivery, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, and `SMTP_USE_TLS` in the backend environment. Credentials are read from environment variables, not source code. For a sandbox check, use a controlled test registration inbox and verify delivery in the sandbox; an API trigger alone does not prove delivery.
+The confirmation-email trigger and SMTP failure handling are tested with mocked transport. A failed email attempt does not undo a successful registration. **Actual SMTP delivery has not been verified because sandbox credentials and a controlled inbox were unavailable.** No delivery is claimed. To enable and check delivery, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM_EMAIL`, and `SMTP_USE_TLS` in the backend environment; set `SMTP_USERNAME` and `SMTP_PASSWORD` if the SMTP provider requires authentication. Then submit a test registration to an inbox controlled by the test operator and confirm receipt in the sandbox. Never commit real SMTP credentials.
 
 Uploaded file content is decoded and validated as PNG, JPEG, or WebP; filenames are generated by the server, and files over the configured size or pixel limit are rejected. Organization logos remain private to their owner. Event and landing-page media are public only while the associated event is published. Existing HTTP(S) image URLs remain supported.
 
@@ -158,55 +171,31 @@ erDiagram
     EVENTS ||--o{ REGISTRATIONS : receives
     TICKET_CATEGORIES ||--o{ REGISTRATIONS : classifies
     REGISTRATIONS ||--o{ REGISTRATION_ANSWERS : records
-    EVENTS ||--o{ MEDIA_ASSETS : uses
+    EVENTS o|--o{ MEDIA_ASSETS : uses
 ```
+
+Each media asset belongs to an organization and may optionally belong to an event (organization logos do not have an event).
 
 Passwords are hashed with Argon2. Organizer endpoints use JWT bearer authentication; public event retrieval and registration routes do not require a JWT. Frontend route protection is for user experience only—the backend remains responsible for authorization. Configure a strong private signing secret, restrict CORS origins to trusted frontends, and keep all environment files out of version control.
 
 ### Disposable test account
 
-The Playwright run creates an isolated organization account with a timestamped `qa-org-<timestamp>@example.com` address and password `TestPass123!`. Its generated PostgreSQL database and all records are removed after the run, so these credentials are not a persistent hosted account. For manual review, create an organization through signup in a dedicated local test database; do not reuse the E2E password outside disposable testing.
+The disposable browser-test account uses a timestamped `qa-org-<timestamp>@example.com` address and password `TestPass123!`. It is not a persistent hosted account; do not reuse this password outside disposable testing.
 
-### Assumptions and limitations
+### Known issues
 
-- The original assignment PDF was not present in the workspace. The QA report evaluates requirements explicitly provided in the remediation requests and does not infer unprovided requirements.
 - Media is stored outside PostgreSQL on the local filesystem. A production multi-instance deployment must configure a durable shared media volume or equivalent storage before scaling out.
 - Organization logo uploads are supported in signup and settings; editing other organization profile fields remains unsupported.
-- SMTP is disabled unless configured. Automated tests mock transport; actual sandbox delivery must be separately confirmed.
+- SMTP delivery is inactive unless the required host and sender settings are configured. Trigger and failure handling tests use mocked transport; actual sandbox delivery remains unverified because sandbox credentials were unavailable.
+
+### Assumptions and unverified items
+
+- The original Addon Shareware assignment PDF was not present in the workspace, so the README and available QA report cannot verify deliverables not explicitly supplied in the remediation requests.
+
+### Not implemented (assignment status unknown)
+
 - Payments, QR ticketing, time-series charts, and registration-status charts are not implemented. Their mandatory/optional status cannot be confirmed without the original assignment PDF.
-
-## Checks
-
-Run backend tests from `backend` after setting `TEST_DATABASE_URL` to a dedicated PostgreSQL database in `.env` or the current PowerShell environment. The test suite refuses to fall back to `DATABASE_URL`, requires a database name containing `test` or `qa`, and rejects a database matching `DATABASE_URL`.
-
-```powershell
-# Set this to the dedicated test database, never to DATABASE_URL.
-$env:TEST_DATABASE_URL = "postgresql+psycopg://USER:PASSWORD@localhost:5432/event_platform_test"
-$env:DATABASE_URL = $env:TEST_DATABASE_URL
-alembic upgrade head
-Remove-Item Env:DATABASE_URL
-python -m unittest discover -s tests -v
-```
-
-The test database must exist before applying migrations. Do not point `TEST_DATABASE_URL` at a production or development database.
-
-Run frontend lint/build from `frontend`:
-
-```powershell
-npm run lint
-npm run build
-```
-
-Frontend unit tests use Node's built-in test runner and can be run with `node --test`.
-
-The Playwright suite uses the actual frontend and backend with a uniquely named local PostgreSQL database. The runner requires `backend/.env` (or `DATABASE_URL` in the environment) to point to a loopback PostgreSQL instance and a role allowed to create/drop databases. It refuses non-loopback hosts and only removes the generated `event_platform_qa_e2e_<id>` database. Screenshots, traces, and downloaded files are written to the ignored `frontend/test-results/` directory.
-
-```powershell
-Set-Location frontend
-npx playwright install chromium
-npm run test:e2e
-```
 
 ## Current QA status
 
-The detailed requirement matrix, executed test evidence, blocked SMTP delivery check, and submission assessment are maintained in [`docs/QA_AUDIT_REPORT.md`](docs/QA_AUDIT_REPORT.md) and [`docs/FINAL_QA_SUMMARY.md`](docs/FINAL_QA_SUMMARY.md).
+The requirement review, SMTP delivery limitation, and submission assessment are documented in [`docs/QA_AUDIT_REPORT.md`](docs/QA_AUDIT_REPORT.md) and [`docs/FINAL_QA_SUMMARY.md`](docs/FINAL_QA_SUMMARY.md).
