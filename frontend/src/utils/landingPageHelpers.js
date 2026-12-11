@@ -71,6 +71,12 @@ export const SECTION_TYPE_CATALOG = [
     defaultTitle: 'Contact Information',
     description: 'Organizer email, phone, and additional info.',
   },
+  {
+    type: 'image',
+    label: 'Image / Banner',
+    defaultTitle: 'Event Image',
+    description: 'Add a custom event image or banner with a caption.',
+  },
 ]
 
 const HEX_COLOR_REGEX = /^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$/
@@ -140,6 +146,8 @@ export function createDefaultSectionContent(sectionType) {
         phone: '',
         additional_info: '',
       }
+    case 'image':
+      return { image_url: '', caption: '' }
     default:
       return {}
   }
@@ -217,6 +225,12 @@ export function normalizeSectionContent(sectionType, contentJson) {
         email: String(raw.email ?? ''),
         phone: String(raw.phone ?? ''),
         additional_info: String(raw.additional_info ?? ''),
+      }
+    case 'image':
+      return {
+        ...raw,
+        image_url: String(raw.image_url ?? ''),
+        caption: String(raw.caption ?? ''),
       }
     default:
       return { ...raw }

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ErrorState } from '../../components/common/ErrorState'
+import { MediaImage } from '../../components/common/MediaImage'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import {
@@ -53,7 +54,7 @@ function EventThumbnail({ bannerUrl, name }) {
   }
 
   return (
-    <img
+    <MediaImage
       src={bannerUrl}
       alt={`${name} banner`}
       onError={() => setFailed(true)}

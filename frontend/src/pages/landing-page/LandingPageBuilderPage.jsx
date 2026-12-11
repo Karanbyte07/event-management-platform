@@ -1121,6 +1121,7 @@ function BuilderWorkspace({ eventId }) {
                 ) : (
                   <SectionEditor
                     section={selectedSection}
+                    eventId={eventData.id}
                     sectionError={
                       validationErrors.sections?.[selectedSection.clientKey]
                     }

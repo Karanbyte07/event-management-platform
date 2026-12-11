@@ -1,5 +1,6 @@
 from app.models.event import Event
 from app.models.landing_page import LandingPage, LandingSection
+from app.models.media_asset import MediaAsset
 from app.models.organization import Organization
 from app.models.registration import Registration
 from app.models.registration_answer import RegistrationAnswer
@@ -11,6 +12,7 @@ __all__ = [
     "Event",
     "LandingPage",
     "LandingSection",
+    "MediaAsset",
     "RegistrationForm",
     "TicketCategory",
     "Registration",

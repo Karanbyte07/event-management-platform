@@ -67,6 +67,7 @@ class RegistrationSubmissionResult:
     confirmation: RegistrationConfirmationResponse
     event_start_at: datetime
     event_venue: str
+    registration_id: int
 
 
 def _validation_error(detail: str) -> HTTPException:
@@ -463,6 +464,7 @@ def register_participant(
         confirmation=confirmation,
         event_start_at=locked_event.start_at,
         event_venue=locked_event.venue,
+        registration_id=registration.id,
     )
 
 

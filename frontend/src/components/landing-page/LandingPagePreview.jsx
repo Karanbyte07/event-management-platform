@@ -17,6 +17,8 @@ import {
   FONT_STACKS,
   normalizeHexColor,
 } from '../../utils/landingPageHelpers'
+import { MediaImage } from '../common/MediaImage'
+import { resolveImageUrl } from '../../services/mediaService'
 
 function isSafeHttpUrl(url) {
   if (!url) return false
@@ -30,9 +32,9 @@ function isSafeHttpUrl(url) {
 
 function AvatarImage({ src, name, accentColor }) {
   const [failedSrc, setFailedSrc] = useState('')
-  if (src && isSafeHttpUrl(src) && failedSrc !== src) {
+  if (src && resolveImageUrl(src) && failedSrc !== src) {
     return (
-      <img
+      <MediaImage
         src={src}
         alt={name}
         onError={() => setFailedSrc(src)}
@@ -185,8 +187,8 @@ function SectionRenderer({ section, primaryColor }) {
                   </a>
                 )}
               </div>
-              {sponsor.logo_url && isSafeHttpUrl(sponsor.logo_url) && (
-                <img
+              {sponsor.logo_url && resolveImageUrl(sponsor.logo_url) && (
+                <MediaImage
                   src={sponsor.logo_url}
                   alt={sponsor.name || 'Sponsor logo'}
                   className="h-10 max-w-24 shrink-0 rounded object-contain"
@@ -260,6 +262,7 @@ function SectionRenderer({ section, primaryColor }) {
           {content.heading && (
             <p className="font-semibold">{content.heading}</p>
           )}
+
           <div className="flex flex-wrap gap-4 text-xs opacity-85">
             {content.email && (
               <span className="inline-flex items-center gap-1.5">
@@ -289,6 +292,21 @@ function SectionRenderer({ section, primaryColor }) {
           )}
         </div>
       )}
+
+      {section.section_type === 'image' && content.image_url && (
+        <figure className="space-y-2">
+          <MediaImage
+            src={content.image_url}
+            alt={content.caption || heading || 'Event image'}
+            className="max-h-96 w-full rounded-xl object-cover"
+          />
+          {content.caption && (
+            <figcaption className="text-sm opacity-80">
+              {content.caption}
+            </figcaption>
+          )}
+        </figure>
+      )}
     </section>
   )
 }
@@ -310,7 +328,7 @@ export function LandingPagePreview({ event, draft, isFullPreview = false }) {
   const hiddenCount = (draft?.sections || []).length - visibleSections.length
   const bannerUrl = event?.banner_url
   const showBannerImage =
-    bannerUrl && isSafeHttpUrl(bannerUrl) && bannerFailed !== bannerUrl
+    bannerUrl && resolveImageUrl(bannerUrl) && bannerFailed !== bannerUrl
 
   return (
     <div
@@ -327,7 +345,7 @@ export function LandingPagePreview({ event, draft, isFullPreview = false }) {
       <div className="relative overflow-hidden border-b border-slate-200/30">
         {showBannerImage ? (
           <div className="h-44 w-full bg-slate-900 sm:h-52">
-            <img
+            <MediaImage
               src={bannerUrl}
               alt={`${event?.name || 'Event'} banner`}
               onError={() => setBannerFailed(bannerUrl)}

@@ -32,6 +32,7 @@ def send_registration_confirmation_email(
     to_email: str,
     participant_name: str,
     event_name: str,
+    registration_id: int,
     registration_code: str,
     ticket_category_name: str,
     event_start_at: datetime,
@@ -52,13 +53,16 @@ def send_registration_confirmation_email(
     from_email = settings.SMTP_FROM_EMAIL.strip()  # type: ignore[union-attr]
 
     message = EmailMessage()
-    message["Subject"] = f"Registration Confirmed: {event_name} ({registration_code})"
+    message["Subject"] = (
+        f"Registration Confirmed: {event_name} ({registration_code})"
+    )
     message["From"] = from_email
     message["To"] = to_email
     message.set_content(
         (
             f"Hello {participant_name},\n\n"
             f"Your registration for {event_name} is confirmed!\n\n"
+            f"Registration ID: {registration_id}\n"
             f"Registration Code: {registration_code}\n"
             f"Ticket Category: {ticket_category_name}\n"
             f"Event Date: {event_start_at.isoformat()}\n"

@@ -4,6 +4,7 @@ import {
   EVENT_CATEGORY_SUGGESTIONS,
   EVENT_MODES,
 } from '../../utils/eventValidation'
+import { ImageUploadField } from '../common/ImageUploadField'
 
 export function BasicInfoFields({
   form,
@@ -283,6 +284,12 @@ export function OrganizerInfoFields({
 export function EventMediaFields({
   form,
   fieldErrors,
+  eventId,
+  bannerFile,
+  logoFile,
+  bannerPreviewUrl,
+  logoPreviewUrl,
+  onMediaFileChange,
   disabled = false,
   onFieldChange,
 }) {
@@ -292,27 +299,49 @@ export function EventMediaFields({
         id="event-banner-url"
         name="banner_url"
         label="Event Banner URL (Optional)"
-        type="url"
+        type="text"
         maxLength={500}
         value={form.banner_url}
         error={fieldErrors.banner_url}
-        helperText="Image URL starting with https:// or http:// (direct file upload is not enabled yet)."
+        helperText="Keep an existing image URL or upload a PNG, JPEG, or WebP image."
         disabled={disabled}
         placeholder="https://example.com/banner.jpg"
         onChange={(e) => onFieldChange('banner_url', e.target.value)}
+      />
+      <ImageUploadField
+        label="Upload event banner"
+        value={form.banner_url}
+        purpose="event_banner"
+        eventId={eventId}
+        disabled={disabled}
+        deferredFile={bannerFile}
+        deferredPreviewUrl={bannerPreviewUrl}
+        onFileChange={(file) => onMediaFileChange?.('banner', file)}
+        onChange={(value) => onFieldChange('banner_url', value)}
       />
       <Input
         id="event-logo-url"
         name="logo_url"
         label="Event Logo URL (Optional)"
-        type="url"
+        type="text"
         maxLength={500}
         value={form.logo_url}
         error={fieldErrors.logo_url}
-        helperText="Optional https:// or http:// logo image URL."
+        helperText="Keep an existing image URL or upload a PNG, JPEG, or WebP image."
         disabled={disabled}
         placeholder="https://example.com/logo.png"
         onChange={(e) => onFieldChange('logo_url', e.target.value)}
+      />
+      <ImageUploadField
+        label="Upload event logo"
+        value={form.logo_url}
+        purpose="event_logo"
+        eventId={eventId}
+        disabled={disabled}
+        deferredFile={logoFile}
+        deferredPreviewUrl={logoPreviewUrl}
+        onFileChange={(file) => onMediaFileChange?.('logo', file)}
+        onChange={(value) => onFieldChange('logo_url', value)}
       />
     </div>
   )

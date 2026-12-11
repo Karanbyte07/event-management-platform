@@ -17,6 +17,19 @@ test('normalizeHexColor validates and normalizes 3-char and 6-char hex colors', 
   assert.equal(normalizeHexColor('#12345'), null)
 })
 
+test('image sections retain uploaded references and captions through normalization', () => {
+  assert.deepEqual(
+    normalizeSectionContent('image', {
+      image_url: '/api/media/123e4567-e89b-12d3-a456-426614174000',
+      caption: 'Welcome banner',
+    }),
+    {
+      image_url: '/api/media/123e4567-e89b-12d3-a456-426614174000',
+      caption: 'Welcome banner',
+    },
+  )
+})
+
 test('hydratePageToState sorts sections by sort_order and normalizes all types', () => {
   const page = hydratePageToState({
     id: 1,

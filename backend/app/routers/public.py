@@ -49,6 +49,7 @@ def register_for_public_event_endpoint(
         to_email=confirmation.participant_email,
         participant_name=confirmation.participant_name,
         event_name=confirmation.event_name,
+        registration_id=result.registration_id,
         registration_code=confirmation.registration_code,
         ticket_category_name=confirmation.ticket_category_name,
         event_start_at=result.event_start_at,

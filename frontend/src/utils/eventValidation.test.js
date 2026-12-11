@@ -73,6 +73,19 @@ test('buildEventCreatePayload excludes organization_id and status', () => {
     logo_url: 'https://example.com/logo.png',
   })
 
+  test('event media validation accepts only server-issued relative media references', () => {
+    const errors = validateEventStep(3, {
+      organizer_name: 'Tech Club',
+      contact_email: 'events@example.com',
+      contact_phone: '9876543210',
+      banner_url: '/api/media/123e4567-e89b-12d3-a456-426614174000',
+      logo_url: '/api/media/not-a-valid-id',
+    })
+
+    assert.equal(errors.banner_url, undefined)
+    assert.ok(errors.logo_url)
+  })
+
   assert.equal(payload.name, 'TechFest 2027')
   assert.equal(payload.contact_email, 'tech@example.com')
   assert.equal(payload.banner_url, null)

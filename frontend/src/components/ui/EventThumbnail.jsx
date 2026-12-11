@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { CalendarDays } from 'lucide-react'
+import { MediaImage } from '../common/MediaImage'
 
 export function EventThumbnail({
   src,
@@ -21,7 +22,7 @@ export function EventThumbnail({
   }
 
   return (
-    <img
+    <MediaImage
       src={src}
       alt={alt}
       onError={() => setFailedSrc(src)}

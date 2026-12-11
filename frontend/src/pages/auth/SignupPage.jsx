@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import axios from 'axios'
 import { AlertCircle, Building2, Loader2 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -32,6 +32,15 @@ export function SignupPage() {
   const [fieldErrors, setFieldErrors] = useState({})
   const [apiError, setApiError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [logoFile, setLogoFile] = useState(null)
+  const [logoPreview, setLogoPreview] = useState('')
+  const [uploadProgress, setUploadProgress] = useState(0)
+
+  useEffect(() => {
+    return () => {
+      if (logoPreview) URL.revokeObjectURL(logoPreview)
+    }
+  }, [logoPreview])
 
   const handleFieldChange = (field, value) => {
     setForm((prev) => ({
@@ -75,7 +84,28 @@ export function SignupPage() {
     const payload = buildSignupPayload(form)
 
     try {
-      const response = await api.post('/auth/signup', payload)
+      let response
+      if (logoFile) {
+        const formData = new FormData()
+        Object.entries(payload).forEach(([key, value]) => {
+          if (value !== null && value !== undefined) {
+            formData.append(key, String(value))
+          }
+        })
+        formData.append('file', logoFile)
+        response = await api.post('/auth/signup-with-logo', formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+          onUploadProgress: (progressEvent) => {
+            if (progressEvent.total) {
+              setUploadProgress(
+                Math.round((progressEvent.loaded / progressEvent.total) * 100),
+              )
+            }
+          },
+        })
+      } else {
+        response = await api.post('/auth/signup', payload)
+      }
       navigate('/login', {
         replace: true,
         state: {
@@ -106,6 +136,7 @@ export function SignupPage() {
       }
     } finally {
       setIsSubmitting(false)
+      setUploadProgress(0)
     }
   }
 
@@ -249,6 +280,45 @@ export function SignupPage() {
                   handleFieldChange('logo_url', event.target.value)
                 }
               />
+
+              <div className="space-y-2">
+                <label
+                  htmlFor="signup-logo-file"
+                  className="block text-sm font-medium text-slate-700"
+                >
+                  Organization logo image (Optional)
+                </label>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                  {logoPreview && (
+                    <img
+                      src={logoPreview}
+                      alt="Organization logo preview"
+                      className="h-20 w-20 rounded-lg border border-slate-200 bg-white object-contain p-1"
+                    />
+                  )}
+                  <input
+                    id="signup-logo-file"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    disabled={isSubmitting}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0] || null
+                      if (logoPreview) URL.revokeObjectURL(logoPreview)
+                      setLogoFile(file)
+                      setLogoPreview(file ? URL.createObjectURL(file) : '')
+                    }}
+                    className="block w-full min-w-0 text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-indigo-700 hover:file:bg-indigo-100"
+                  />
+                </div>
+                <p className="text-xs text-slate-500">
+                  PNG, JPEG, or WebP. Maximum 5 MB.
+                </p>
+                {isSubmitting && logoFile && (
+                  <p role="status" className="text-xs text-indigo-700">
+                    Uploading organization logo: {uploadProgress}%
+                  </p>
+                )}
+              </div>
 
               <div className="space-y-1.5">
                 <label

@@ -24,6 +24,7 @@ import {
 } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ErrorState } from '../../components/common/ErrorState'
+import { MediaImage } from '../../components/common/MediaImage'
 import { LoadingState } from '../../components/common/LoadingState'
 import { PageHeader } from '../../components/common/PageHeader'
 import { Badge } from '../../components/ui/Badge'
@@ -392,7 +393,7 @@ export function EventDetailPage() {
       <Card>
         {eventData.banner_url && !bannerError && (
           <div className="h-48 w-full overflow-hidden rounded-t-xl border-b border-slate-100 bg-slate-100 sm:h-60">
-            <img
+            <MediaImage
               src={eventData.banner_url}
               alt={`${eventData.name} banner`}
               onError={() => setBannerError(true)}
